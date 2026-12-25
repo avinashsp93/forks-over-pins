@@ -1,8 +1,32 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, vi } from 'vitest';
 import App from './App';
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
 describe('App', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        entries: [{
+          fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          moves: [
+            'e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6',
+            'e1g1', 'f8e7', 'f1e1', 'b7b5', 'a4b3', 'd7d6', 'c2c3', 'e8g8',
+            'h2h3', 'c8b7', 'd2d4', 'c6a5',
+          ],
+          name: 'Test opening',
+        }],
+      }),
+    })));
+  });
+
   it('renders the app title and the initial puzzle description', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'Forks Over Pins' })).toBeInTheDocument();
@@ -39,10 +63,42 @@ describe('App', () => {
     );
   });
 
-  it('navigates to Replicate moves', () => {
+  it('navigates to Replicate moves', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Vision Training/i }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Replicate moves' }));
     expect(screen.getByRole('heading', { name: 'Replicate moves' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Jump to next puzzle' })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: /Move sequence/ });
+  });
+
+  it('keeps Arrange history when navigating between modules', async () => {
+    vi.useFakeTimers();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Vision Training/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Arrange what you saw' }));
+
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Preview duration/i }), {
+      target: { value: '1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Show position' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit position' }));
+    expect(screen.getByRole('button', { name: 'Missed — Exercise 1' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Vision Training/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Replicate moves' }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('heading', { name: /Move sequence/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Vision Training/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Arrange what you saw' }));
+
+    expect(screen.getByRole('button', { name: 'Missed — Exercise 1' })).toBeInTheDocument();
   });
 });

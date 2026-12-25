@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import mateIn1 from '../data/mate_in_1.json';
 import mateIn2 from '../data/mate_in_2.json';
 import mateIn3 from '../data/mate_in_3.json';
-import type { MoveStatus, Puzzle, PuzzleSetKey, PuzzleSets, PerformanceOutcome } from '../types/puzzle';
+import type { MoveStatus, Puzzle, PuzzleSetKey, PuzzleSets, PerformanceEntry, PerformanceOutcome } from '../types/puzzle';
 
 const PUZZLE_SETS: PuzzleSets = {
   mate_in_1: mateIn1 as Puzzle[],
@@ -23,6 +23,11 @@ const OPPONENT_REPLY_DELAY_MS = 400;
 // feedback/animation before the board moves on.
 const AUTO_ADVANCE_DELAY_MS = 900;
 
+type PuzzleSetPerformance = {
+  attempts: PerformanceOutcome[];
+  entries: PerformanceEntry[];
+};
+
 export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
   const [activeSet, setActiveSet] = useState<PuzzleSetKey>(initialSet);
   const [puzzleIndex, setPuzzleIndex] = useState(0);
@@ -40,15 +45,71 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
   const replyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Accumulates one entry per *puzzle attempt* ('solved' once the puzzle's
-  // final move is played correctly, 'incorrect' once the attempt is given
-  // up on - either via Retry, or immediately when "jump to next puzzle" is
-  // on and a wrong move is made) so the panel can show a running
-  // checkmark/crossmark history of the player's performance - one icon per
-  // puzzle, not per move. Never cleared by retry/next/set-switch - it's a
-  // running log for the whole session as the player progresses through the
-  // puzzle set.
-  const [performanceHistory, setPerformanceHistory] = useState<PerformanceOutcome[]>([]);
+  // Each puzzle set owns its history and attempt log so icons and streaks
+  // remain independent when switching tabs.
+  const [performanceBySet, setPerformanceBySet] = useState<
+    Record<PuzzleSetKey, PuzzleSetPerformance>
+  >(() => ({
+    mate_in_1: {
+      attempts: [],
+      entries: initialSet === 'mate_in_1'
+        ? [{ outcome: 'in_progress', puzzleSet: 'mate_in_1', puzzleIndex: 0 }]
+        : [],
+    },
+    mate_in_2: {
+      attempts: [],
+      entries: initialSet === 'mate_in_2'
+        ? [{ outcome: 'in_progress', puzzleSet: 'mate_in_2', puzzleIndex: 0 }]
+        : [],
+    },
+    mate_in_3: {
+      attempts: [],
+      entries: initialSet === 'mate_in_3'
+        ? [{ outcome: 'in_progress', puzzleSet: 'mate_in_3', puzzleIndex: 0 }]
+        : [],
+    },
+  }));
+  const performanceHistory = performanceBySet[activeSet].attempts;
+  const performanceEntries = performanceBySet[activeSet].entries;
+  const ensurePerformanceEntry = useCallback((set: PuzzleSetKey, index: number) => {
+    setPerformanceBySet((allSets) => {
+      const current = allSets[set];
+      if (current.entries.some((entry) => entry.puzzleIndex === index)) {
+        return allSets;
+      }
+      return {
+        ...allSets,
+        [set]: {
+          ...current,
+          entries: [
+            ...current.entries,
+            { outcome: 'in_progress', puzzleSet: set, puzzleIndex: index },
+          ],
+        },
+      };
+    });
+  }, []);
+  const recordPerformance = useCallback((outcome: PerformanceOutcome) => {
+    const currentEntry = { outcome, puzzleSet: activeSet, puzzleIndex };
+    setPerformanceBySet((allSets) => {
+      const current = allSets[activeSet];
+      const currentIndex = current.entries.findIndex(
+        (entry) => entry.puzzleIndex === puzzleIndex,
+      );
+      const entries = currentIndex < 0
+        ? [...current.entries, currentEntry]
+        : current.entries.map((entry, index) =>
+            index === currentIndex ? currentEntry : entry,
+          );
+      return {
+        ...allSets,
+        [activeSet]: {
+          attempts: [...current.attempts, outcome],
+          entries,
+        },
+      };
+    });
+  }, [activeSet, puzzleIndex]);
 
   // "Jump to next puzzle" toggle: when on, solving a puzzle auto-advances to
   // the next one instead of waiting for the player to click "Next Puzzle".
@@ -95,12 +156,20 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
 
   const selectSet = useCallback(
     (set: PuzzleSetKey) => {
+      ensurePerformanceEntry(set, 0);
       setActiveSet(set);
       setPuzzleIndex(0);
       resetToPuzzle(set, 0, true);
     },
-    [resetToPuzzle],
+    [ensurePerformanceEntry, resetToPuzzle],
   );
+
+  const goToPuzzle = useCallback((set: PuzzleSetKey, index: number) => {
+    ensurePerformanceEntry(set, index);
+    setActiveSet(set);
+    setPuzzleIndex(index);
+    resetToPuzzle(set, index, true);
+  }, [ensurePerformanceEntry, resetToPuzzle]);
 
   const nextPuzzle = useCallback(() => {
     let nextIndex: number;
@@ -111,19 +180,20 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
     } else {
       nextIndex = (puzzleIndex + 1) % puzzles.length;
     }
+    ensurePerformanceEntry(activeSet, nextIndex);
     setPuzzleIndex(nextIndex);
     resetToPuzzle(activeSet, nextIndex, false);
-  }, [activeSet, puzzleIndex, puzzles.length, resetToPuzzle, shuffle]);
+  }, [activeSet, ensurePerformanceEntry, puzzleIndex, puzzles.length, resetToPuzzle, shuffle]);
 
   const retryPuzzle = useCallback(() => {
     // Retrying after at least one wrong move records exactly one "failed"
     // entry for this puzzle attempt, before the board resets. Retrying a
     // puzzle that hasn't been attempted yet (still 'idle') records nothing.
     if (status === 'incorrect') {
-      setPerformanceHistory((history) => [...history, 'incorrect']);
+      recordPerformance('incorrect');
     }
     resetToPuzzle(activeSet, puzzleIndex, true);
-  }, [activeSet, puzzleIndex, resetToPuzzle, status]);
+  }, [activeSet, puzzleIndex, recordPerformance, resetToPuzzle, status]);
 
   /**
    * Attempts to play the player's (White's) move. Returns true if the move
@@ -170,7 +240,7 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
           // this puzzle attempt (no manual Retry will happen), so record it
           // here rather than waiting for retryPuzzle().
           setMessage("That's not the winning move. Moving to the next puzzle...");
-          setPerformanceHistory((history) => [...history, 'incorrect']);
+          recordPerformance('incorrect');
           scheduleAutoAdvance();
         } else {
           setMessage("That's not the winning move. Try again.");
@@ -185,7 +255,7 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
         setPlyIndex(nextPly);
         setStatus('solved');
         setMessage('Puzzle solved! \u{1F389}');
-        setPerformanceHistory((history) => [...history, 'solved']);
+        recordPerformance('solved');
         scheduleAutoAdvance();
         return true;
       }
@@ -203,7 +273,7 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
         if (plyAfterReply >= puzzle.solution.length) {
           setStatus('solved');
           setMessage('Puzzle solved! \u{1F389}');
-          setPerformanceHistory((history) => [...history, 'solved']);
+          recordPerformance('solved');
           scheduleAutoAdvance();
         } else {
           setStatus('idle');
@@ -213,7 +283,7 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
 
       return true;
     },
-    [game, plyIndex, puzzle, status, nextPuzzle],
+    [game, plyIndex, puzzle, status, nextPuzzle, recordPerformance],
   );
 
   const fen = useMemo(() => game.fen(), [game]);
@@ -256,11 +326,13 @@ export function usePuzzleEngine(initialSet: PuzzleSetKey = 'mate_in_1') {
     status,
     message,
     performanceHistory,
+    performanceEntries,
     autoAdvance,
     toggleAutoAdvance,
     shuffle,
     toggleShuffle,
     selectSet,
+    goToPuzzle,
     nextPuzzle,
     retryPuzzle,
     attemptMove,

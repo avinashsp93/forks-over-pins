@@ -54,3 +54,16 @@
   width: 100%;
   height: 100%;
 }
+
+.arrange-training__flight-piece {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  transition: transform 600ms ease-in-out;
+}
+
+.arrange-training__flight-piece > div,
+.arrange-training__flight-piece svg {
+  width: 100%;
+  height: 100%;
+}

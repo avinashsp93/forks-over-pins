@@ -190,6 +190,7 @@ describe('usePuzzleEngine', () => {
 
   it('records one "solved" entry per puzzle when solved on the first correct move', async () => {
     const { result } = renderHook(() => usePuzzleEngine());
+    const firstFen = result.current.fen;
 
     expect(result.current.performanceHistory).toEqual([]);
 
@@ -199,12 +200,102 @@ describe('usePuzzleEngine', () => {
     await waitFor(() => expect(result.current.status).toBe('solved'));
 
     expect(result.current.performanceHistory).toEqual(['solved']);
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'solved', puzzleSet: 'mate_in_1', puzzleIndex: 0 },
+    ]);
+    const solvedEntry = result.current.performanceEntries[0];
 
     // Retrying/advancing must not clear the accumulated history.
     act(() => {
       result.current.nextPuzzle();
     });
     expect(result.current.performanceHistory).toEqual(['solved']);
+
+    act(() => {
+      result.current.goToPuzzle('mate_in_2', 0);
+    });
+    expect(result.current.activeSet).toBe('mate_in_2');
+    expect(result.current.puzzleIndex).toBe(0);
+    expect(result.current.performanceHistory).toEqual([]);
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'in_progress', puzzleSet: 'mate_in_2', puzzleIndex: 0 },
+    ]);
+
+    act(() => {
+      result.current.goToPuzzle(solvedEntry.puzzleSet, solvedEntry.puzzleIndex);
+    });
+    expect(result.current.activeSet).toBe('mate_in_1');
+    expect(result.current.puzzleIndex).toBe(0);
+    expect(result.current.fen).toBe(firstFen);
+  });
+
+  it('keeps one latest history entry per puzzle across retries', async () => {
+    const { result } = renderHook(() => usePuzzleEngine());
+
+    act(() => {
+      result.current.attemptMove('f6', 'g7');
+    });
+    await waitFor(() => expect(result.current.status).toBe('solved'));
+
+    act(() => result.current.goToPuzzle('mate_in_1', 0));
+    act(() => result.current.attemptMove('c3', 'd4'));
+    act(() => result.current.retryPuzzle());
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'incorrect', puzzleSet: 'mate_in_1', puzzleIndex: 0 },
+    ]);
+
+    act(() => {
+      result.current.attemptMove('f6', 'g7');
+    });
+    await waitFor(() => expect(result.current.status).toBe('solved'));
+
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'solved', puzzleSet: 'mate_in_1', puzzleIndex: 0 },
+    ]);
+    expect(result.current.performanceHistory).toEqual([
+      'solved',
+      'incorrect',
+      'solved',
+    ]);
+  });
+
+  it('preserves performance-history order as new puzzles are visited and older ones are replayed', () => {
+    const { result } = renderHook(() => usePuzzleEngine());
+
+    act(() => result.current.nextPuzzle());
+    act(() => result.current.goToPuzzle('mate_in_2', 0));
+    act(() => result.current.goToPuzzle('mate_in_1', 0));
+    act(() => result.current.attemptMove('c3', 'd4'));
+    act(() => result.current.retryPuzzle());
+
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'incorrect', puzzleSet: 'mate_in_1', puzzleIndex: 0 },
+      { outcome: 'in_progress', puzzleSet: 'mate_in_1', puzzleIndex: 1 },
+    ]);
+    act(() => result.current.goToPuzzle('mate_in_2', 0));
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'in_progress', puzzleSet: 'mate_in_2', puzzleIndex: 0 },
+    ]);
+  });
+
+  it('keeps each puzzle set history and solve streak independent', async () => {
+    const { result } = renderHook(() => usePuzzleEngine());
+
+    act(() => result.current.attemptMove('f6', 'g7'));
+    await waitFor(() => expect(result.current.status).toBe('solved'));
+    expect(result.current.performanceHistory).toEqual(['solved']);
+
+    act(() => result.current.selectSet('mate_in_2'));
+    expect(result.current.performanceHistory).toEqual([]);
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'in_progress', puzzleSet: 'mate_in_2', puzzleIndex: 0 },
+    ]);
+
+    act(() => result.current.selectSet('mate_in_1'));
+    expect(result.current.performanceHistory).toEqual(['solved']);
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'solved', puzzleSet: 'mate_in_1', puzzleIndex: 0 },
+    ]);
   });
 
   it('records a single "solved" entry even if a wrong move was tried first (no Retry in between)', async () => {
@@ -251,6 +342,9 @@ describe('usePuzzleEngine', () => {
       result.current.retryPuzzle();
     });
     expect(result.current.performanceHistory).toEqual(['incorrect']);
+    expect(result.current.performanceEntries).toEqual([
+      { outcome: 'incorrect', puzzleSet: 'mate_in_1', puzzleIndex: 0 },
+    ]);
     expect(result.current.status).toBe('idle');
 
     // A second failed attempt on the (reset) puzzle records a second entry.

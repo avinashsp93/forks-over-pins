@@ -2,4 +2,46 @@
   width: min(85vh, 92vw, 640px);
   max-width: 100%;
   margin: 0 auto;
+  position: relative;
+}
+
+.puzzle-promotion-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 28, 35, 0.28);
+}
+
+.puzzle-promotion-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(100% - 1.5rem, 360px);
+  padding: 1rem;
+}
+
+.puzzle-promotion-tray__pieces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.puzzle-promotion-tray__choice {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.puzzle-promotion-tray__piece {
+  width: 48px;
+  height: 48px;
+  max-width: 100%;
+}
+
+.puzzle-promotion-tray__piece svg {
+  width: 100%;
+  height: 100%;
 }

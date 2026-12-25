@@ -8,9 +8,14 @@ import { usePuzzleEngine } from "./hooks/usePuzzleEngine";
 import { WhoGuardsWhom } from "./components/WhoGuardsWhom/WhoGuardsWhom";
 import { ArrangeWhatYouSaw } from "./components/ArrangeWhatYouSaw/ArrangeWhatYouSaw";
 import { ReplicateMoves } from "./components/ReplicateMoves/ReplicateMoves";
+import type { ArrangeHistoryEntry, ReplicateHistoryEntry } from "./types/visionHistory";
 
 function App() {
   const [activeView, setActiveView] = useState<'checkmates' | 'guarding' | 'arrange' | 'replicate'>('checkmates');
+  const [arrangeHistory, setArrangeHistory] = useState<ArrangeHistoryEntry[]>([]);
+  const [arrangeActiveHistoryId, setArrangeActiveHistoryId] = useState<string | null>(null);
+  const [replicateHistory, setReplicateHistory] = useState<ReplicateHistoryEntry[]>([]);
+  const [replicateActiveHistoryId, setReplicateActiveHistoryId] = useState<string | null>(null);
   const {
 
     activeSet,
@@ -24,11 +29,13 @@ function App() {
     status,
     message,
     performanceHistory,
+    performanceEntries,
     autoAdvance,
     toggleAutoAdvance,
     shuffle,
     toggleShuffle,
     selectSet,
+    goToPuzzle,
     nextPuzzle,
     retryPuzzle,
     attemptMove,
@@ -53,9 +60,19 @@ function App() {
         {activeView === 'guarding' ? (
           <WhoGuardsWhom />
         ) : activeView === 'arrange' ? (
-          <ArrangeWhatYouSaw />
+          <ArrangeWhatYouSaw
+            history={arrangeHistory}
+            setHistory={setArrangeHistory}
+            activeHistoryId={arrangeActiveHistoryId}
+            setActiveHistoryId={setArrangeActiveHistoryId}
+          />
         ) : activeView === 'replicate' ? (
-          <ReplicateMoves />
+          <ReplicateMoves
+            history={replicateHistory}
+            setHistory={setReplicateHistory}
+            activeHistoryId={replicateActiveHistoryId}
+            setActiveHistoryId={setReplicateActiveHistoryId}
+          />
         ) : (
           <TrainingLayout
             title="Checkmate training"
@@ -77,13 +94,16 @@ function App() {
               moveHistory={moveHistory}
               status={status}
               message={message}
-              performanceHistory={performanceHistory}
+              performanceEntries={performanceEntries}
+              activePuzzleSet={activeSet}
+              activePuzzleIndex={puzzleIndex}
               autoAdvance={autoAdvance}
               onNext={nextPuzzle}
               onRetry={retryPuzzle}
               onToggleAutoAdvance={toggleAutoAdvance}
               shuffle={shuffle}
               onToggleShuffle={toggleShuffle}
+              onSelectPuzzle={goToPuzzle}
             />
           </TrainingLayout>
         )}

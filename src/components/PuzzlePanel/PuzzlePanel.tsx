@@ -1,18 +1,23 @@
-import { Alert, Box, Button, Checkbox, Chip, Divider, FormControlLabel, Stack, Typography } from '@mui/material';
-import type { MoveStatus, PerformanceOutcome } from '../../types/puzzle';
+import { CancelOutlined, CheckCircleOutlined, RadioButtonUnchecked } from '@mui/icons-material';
+import { Alert, Box, Button, Checkbox, Divider, FormControlLabel, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { PUZZLE_SET_LABELS } from '../../types/puzzle';
+import type { MoveStatus, PerformanceEntry, PuzzleSetKey } from '../../types/puzzle';
 
 type PuzzlePanelProps = {
   orientation: 'white' | 'black';
   moveHistory: string[];
   status: MoveStatus;
   message: string;
-  performanceHistory: PerformanceOutcome[];
+  performanceEntries: PerformanceEntry[];
+  activePuzzleSet: PuzzleSetKey;
+  activePuzzleIndex: number;
   autoAdvance: boolean;
   shuffle: boolean;
   onNext: () => void;
   onRetry: () => void;
   onToggleAutoAdvance: () => void;
   onToggleShuffle: () => void;
+  onSelectPuzzle: (set: PerformanceEntry['puzzleSet'], index: number) => void;
 };
 
 const STATUS_SEVERITY: Record<MoveStatus, 'info' | 'success' | 'error'> = {
@@ -49,13 +54,16 @@ export function PuzzlePanel({
   moveHistory,
   status,
   message,
-  performanceHistory,
+  performanceEntries,
+  activePuzzleSet,
+  activePuzzleIndex,
   autoAdvance,
   shuffle,
   onNext,
   onRetry,
   onToggleAutoAdvance,
   onToggleShuffle,
+  onSelectPuzzle,
 }: PuzzlePanelProps) {
   const formattedMoves = formatMoveHistory(orientation, moveHistory);
 
@@ -99,16 +107,39 @@ export function PuzzlePanel({
       <Box>
         <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700 }}>Performance history</Typography>
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
-          {performanceHistory.length > 0
-            ? performanceHistory.map((outcome, index) => (
-              <Chip
-                key={`${index}-${outcome}`}
-                size="small"
-                color={outcome === 'solved' ? 'success' : 'error'}
-                label={outcome === 'solved' ? 'Solved' : 'Missed'}
-              />
-            ))
-            : <Typography variant="body2" color="text.secondary">No attempts yet.</Typography>}
+          {performanceEntries.length > 0 ? (
+            performanceEntries.map((entry, index) => {
+              const label = entry.outcome === 'in_progress'
+                ? `In progress — ${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`
+                : `${entry.outcome === 'solved' ? 'Solved' : 'Missed'} — ${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`;
+              const Icon = entry.outcome === 'solved'
+                ? CheckCircleOutlined
+                : entry.outcome === 'incorrect'
+                  ? CancelOutlined
+                  : RadioButtonUnchecked;
+              const isCurrent = entry.puzzleSet === activePuzzleSet && entry.puzzleIndex === activePuzzleIndex;
+              return (
+                <Tooltip title={`Return to ${label}`} key={`${index}-${entry.outcome}`}>
+                  <IconButton
+                    size="small"
+                    color={entry.outcome === 'solved' ? 'success' : entry.outcome === 'incorrect' ? 'error' : 'primary'}
+                    aria-label={label}
+                    aria-current={isCurrent ? 'true' : undefined}
+                    onClick={() => onSelectPuzzle(entry.puzzleSet, entry.puzzleIndex)}
+                    sx={isCurrent ? {
+                      bgcolor: 'action.selected',
+                      boxShadow: '0 0 0 4px rgba(44, 62, 80, 0.18)',
+                      '&:hover': { bgcolor: 'action.selected' },
+                    } : undefined}
+                  >
+                    <Icon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              );
+            })
+          ) : (
+            <Typography variant="body2" color="text.secondary">No attempts yet.</Typography>
+          )}
         </Stack>
       </Box>
 

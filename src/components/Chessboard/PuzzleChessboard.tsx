@@ -1,4 +1,12 @@
-import { Chessboard } from "react-chessboard";
+import { useEffect, useState } from "react";
+import {
+  Box,
+  Button,
+  Paper,
+  Typography,
+} from "@mui/material";
+import { Chess, type Square } from "chess.js";
+import { Chessboard, ChessboardProvider, defaultPieces } from "react-chessboard";
 import type { MoveStatus } from "../../types/puzzle";
 import "./PuzzleChessboard.css";
 
@@ -18,6 +26,18 @@ type PuzzleChessboardProps = {
 // speed (i.e. 1.25x the duration) so piece-slide transitions - including
 // the next-puzzle transition - read more clearly.
 const ANIMATION_DURATION_MS = 300 / 0.8;
+const PROMOTION_CHOICES = [
+  { label: "Queen", piece: "q" },
+  { label: "Rook", piece: "r" },
+  { label: "Bishop", piece: "b" },
+  { label: "Knight", piece: "n" },
+] as const;
+
+type PendingPromotion = {
+  sourceSquare: string;
+  targetSquare: string;
+  color: "w" | "b";
+};
 
 const STATUS_BORDER_COLOR: Record<MoveStatus, string> = {
   idle: "#3a3a3a",
@@ -34,6 +54,13 @@ export function PuzzleChessboard({
   puzzleKey,
   onMove,
 }: PuzzleChessboardProps) {
+  const [pendingPromotion, setPendingPromotion] =
+    useState<PendingPromotion | null>(null);
+
+  useEffect(() => {
+    setPendingPromotion(null);
+  }, [puzzleKey]);
+
   // react-chessboard keeps internal animation bookkeeping (a "waiting for
   // animation" position + timer) that isn't fully reset when we skip an
   // animation - if that happens right before a real in-puzzle move, the
@@ -48,13 +75,30 @@ export function PuzzleChessboard({
   const options = {
     position: fen,
     onPieceDrop: ({
+      piece,
       sourceSquare,
       targetSquare,
     }: {
+      piece: { pieceType: string };
       sourceSquare: string;
       targetSquare: string | null;
     }) => {
       if (!targetSquare) return false;
+      const isWhitePromotion = piece.pieceType === "wP" && targetSquare[1] === "8";
+      const isBlackPromotion = piece.pieceType === "bP" && targetSquare[1] === "1";
+      const isLegalPromotion =
+        (isWhitePromotion || isBlackPromotion) &&
+        new Chess(fen)
+          .moves({ square: sourceSquare as Square, verbose: true })
+          .some((move) => move.to === targetSquare && move.promotion);
+      if (isLegalPromotion) {
+        setPendingPromotion({
+          sourceSquare,
+          targetSquare,
+          color: piece.pieceType === "wP" ? "w" : "b",
+        });
+        return false;
+      }
       return onMove(sourceSquare, targetSquare);
     },
     boardOrientation: orientation,
@@ -62,13 +106,68 @@ export function PuzzleChessboard({
       boxShadow: `0 0 10px 1px ${STATUS_BORDER_COLOR[status]}`,
       transition: "box-shadow 150ms ease-in-out",
     },
-    allowDragging: status !== "solved",
+    allowDragging: status !== "solved" && pendingPromotion === null,
     animationDurationInMs: ANIMATION_DURATION_MS,
   };
 
   return (
-    <div className="puzzle-chessboard">
-      <Chessboard key={puzzleKey} options={options} />
-    </div>
+    <ChessboardProvider options={options}>
+      <div className="puzzle-chessboard">
+        <Chessboard key={puzzleKey} options={options} />
+        {pendingPromotion && (
+          <Box className="puzzle-promotion-backdrop">
+            <Paper
+              className="puzzle-promotion-tray"
+              elevation={8}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="promotion-tray-title"
+            >
+              <Typography
+                id="promotion-tray-title"
+                component="h2"
+                variant="subtitle1"
+                sx={{ fontWeight: 700, textAlign: "center" }}
+              >
+                Choose a piece to promote to
+              </Typography>
+              <Box className="puzzle-promotion-tray__pieces">
+                {PROMOTION_CHOICES.map(({ label, piece }) => {
+                  const PieceIcon =
+                    defaultPieces[`${pendingPromotion.color}${piece.toUpperCase()}`];
+                  return (
+                    <Button
+                      key={piece}
+                      className="puzzle-promotion-tray__choice"
+                      aria-label={label}
+                      onClick={() => {
+                        onMove(
+                          pendingPromotion.sourceSquare,
+                          pendingPromotion.targetSquare,
+                          piece,
+                        );
+                        setPendingPromotion(null);
+                      }}
+                    >
+                      <Box className="puzzle-promotion-tray__piece">
+                        <PieceIcon />
+                      </Box>
+                      <Typography variant="caption">{label}</Typography>
+                    </Button>
+                  );
+                })}
+              </Box>
+              <Button
+                size="small"
+                onClick={() => setPendingPromotion(null)}
+                sx={{ alignSelf: "center" }}
+              >
+                Cancel
+              </Button>
+            </Paper>
+          </Box>
+        )}
+      </div>
+    </ChessboardProvider>
   );
 }

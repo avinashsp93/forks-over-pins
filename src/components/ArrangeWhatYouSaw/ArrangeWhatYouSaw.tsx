@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type { CSSProperties } from "react";
 import {
   Alert,
   Box,
   Button,
+  Checkbox,
   FormControlLabel,
   Stack,
   Switch,
@@ -12,6 +14,8 @@ import {
 } from "@mui/material";
 import { Chessboard, ChessboardProvider, SparePiece } from "react-chessboard";
 import { TrainingLayout } from "../TrainingLayout";
+import { TrainingPerformanceHistory } from "../TrainingPerformanceHistory";
+import type { ArrangeHistoryEntry } from "../../types/visionHistory";
 import "./ArrangeWhatYouSaw.css";
 
 const FILES = "abcdefgh";
@@ -19,6 +23,21 @@ const FILES = "abcdefgh";
 type Phase = "setup" | "preview" | "recall" | "result";
 type Position = Record<string, string>;
 type PieceToken = { id: string; piece: string };
+type RevealFlight = {
+  id: string;
+  piece: string;
+  square: string;
+  left: number;
+  top: number;
+  size: number;
+  x: number;
+  y: number;
+  moving: boolean;
+};
+
+const BOARD_ANIMATION_MS = 300;
+const REVEAL_FLIGHT_MS = 600;
+let nextArrangeHistoryId = 0;
 
 function positionToFen(position: Position) {
   const rows: string[] = [];
@@ -111,6 +130,12 @@ function fenPieceForBoardPiece(piece: string) {
   return piece.startsWith("w") ? fenType : fenType.toLowerCase();
 }
 
+function boardPieceForFenPiece(piece: string) {
+  return piece === piece.toUpperCase()
+    ? `w${piece}`
+    : `b${piece.toUpperCase()}`;
+}
+
 function createPiecePool(_position: Position): PieceToken[] {
   return PIECE_ORDER.map((piece) => ({ id: piece, piece }));
 }
@@ -123,13 +148,27 @@ function countMatchingSquares(target: Position, answer: Position) {
   return matches;
 }
 
-export function ArrangeWhatYouSaw() {
+type ArrangeWhatYouSawProps = {
+  history: ArrangeHistoryEntry[];
+  setHistory: Dispatch<SetStateAction<ArrangeHistoryEntry[]>>;
+  activeHistoryId: string | null;
+  setActiveHistoryId: Dispatch<SetStateAction<string | null>>;
+};
+
+export function ArrangeWhatYouSaw({
+  history,
+  setHistory,
+  activeHistoryId,
+  setActiveHistoryId,
+}: ArrangeWhatYouSawProps) {
+  const initialHistoryEntry =
+    history.find((entry) => entry.id === activeHistoryId) ?? null;
   const [phase, setPhase] = useState<Phase>("setup");
-  const [duration, setDuration] = useState(5);
-  const [pieceCount, setPieceCount] = useState(12);
-  const [secondsLeft, setSecondsLeft] = useState(5);
+  const [duration, setDuration] = useState(initialHistoryEntry?.duration ?? 5);
+  const [pieceCount, setPieceCount] = useState(initialHistoryEntry?.pieceCount ?? 12);
+  const [secondsLeft, setSecondsLeft] = useState(initialHistoryEntry?.duration ?? 5);
   const [target, setTarget] = useState<Position>(() =>
-    createRandomPosition(12),
+    initialHistoryEntry?.target ?? createRandomPosition(12),
   );
   const [answer, setAnswer] = useState<Position>({});
   const [piecePool, setPiecePool] = useState<PieceToken[]>(() =>
@@ -138,6 +177,33 @@ export function ArrangeWhatYouSaw() {
   const [removeMode, setRemoveMode] = useState(false);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [autoAdvance, setAutoAdvance] = useState(false);
+  const [answerRevealed, setAnswerRevealed] = useState(false);
+  const [revealSettled, setRevealSettled] = useState(true);
+  const [revealFlights, setRevealFlights] = useState<RevealFlight[]>([]);
+  const revealTimers = useRef<number[]>([]);
+  const revealFrame = useRef<number | null>(null);
+
+  const clearRevealAnimation = useCallback(() => {
+    revealTimers.current.forEach((timer) => window.clearTimeout(timer));
+    revealTimers.current = [];
+    if (revealFrame.current !== null) {
+      window.cancelAnimationFrame(revealFrame.current);
+      revealFrame.current = null;
+    }
+    setRevealFlights([]);
+    setRevealSettled(true);
+  }, []);
+
+  useEffect(
+    () => () => {
+      revealTimers.current.forEach((timer) => window.clearTimeout(timer));
+      if (revealFrame.current !== null) {
+        window.cancelAnimationFrame(revealFrame.current);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (phase !== "preview") return;
@@ -157,20 +223,36 @@ export function ArrangeWhatYouSaw() {
     return () => window.clearTimeout(timer);
   }, [phase, secondsLeft, target]);
 
-  const startRound = () => {
+  const startRound = useCallback(() => {
+    clearRevealAnimation();
     const safeDuration = Math.min(60, Math.max(1, duration));
     const safePieceCount = Math.min(12, Math.max(1, pieceCount));
+    const entry: ArrangeHistoryEntry = {
+      id: `arrange-${++nextArrangeHistoryId}`,
+      outcome: "in_progress",
+      target: createRandomPosition(safePieceCount),
+      duration: safeDuration,
+      pieceCount: safePieceCount,
+    };
     setDuration(safeDuration);
     setPieceCount(safePieceCount);
     setSecondsLeft(safeDuration);
-    const nextTarget = createRandomPosition(safePieceCount);
-    setTarget(nextTarget);
+    setTarget(entry.target);
     setAnswer({});
     setPiecePool(createPiecePool({}));
     setRemoveMode(false);
     setScore(0);
+    setAnswerRevealed(false);
     setPhase("preview");
-  };
+    setHistory((entries) => [...entries, entry]);
+    setActiveHistoryId(entry.id);
+  }, [clearRevealAnimation, duration, pieceCount, setActiveHistoryId, setHistory]);
+
+  useEffect(() => {
+    if (!autoAdvance || phase !== "result") return;
+    const timer = window.setTimeout(startRound, 900);
+    return () => window.clearTimeout(timer);
+  }, [autoAdvance, answerRevealed, phase, startRound]);
 
   const onPieceDrop = ({
     piece,
@@ -220,11 +302,115 @@ export function ArrangeWhatYouSaw() {
     const nextScore = countMatchingSquares(target, answer);
     setScore(nextScore);
     setStreak((current) => (nextScore === pieceCount ? current + 1 : 0));
+    setAnswerRevealed(false);
     setPhase("result");
+    if (activeHistoryId) {
+      const outcome = nextScore === pieceCount ? "solved" : "incorrect";
+      setHistory((entries) =>
+        entries.map((entry) =>
+          entry.id === activeHistoryId ? { ...entry, outcome } : entry,
+        ),
+      );
+    }
   };
 
+  const replayHistoryEntry = (id: string) => {
+    const entry = history.find((item) => item.id === id);
+    if (!entry) return;
+    clearRevealAnimation();
+    setTarget(entry.target);
+    setDuration(entry.duration);
+    setPieceCount(entry.pieceCount);
+    setSecondsLeft(entry.duration);
+    setAnswer({});
+    setPiecePool(createPiecePool({}));
+    setRemoveMode(false);
+    setScore(0);
+    setAnswerRevealed(false);
+    setPhase("preview");
+    setHistory((entries) =>
+      entries.map((item) =>
+        item.id === id ? { ...item, outcome: "in_progress" } : item,
+      ),
+    );
+    setActiveHistoryId(id);
+  };
+
+  const historyItems = history.map((entry, index) => ({
+    id: entry.id,
+    outcome: entry.outcome,
+    label: `Exercise ${index + 1}`,
+  }));
+
+  const revealAnswer = () => {
+    clearRevealAnimation();
+    const missingPieces = Object.entries(target).filter(
+      ([, piece]) => !Object.values(answer).includes(piece),
+    );
+    const flights = missingPieces.flatMap(([square, piece]) => {
+      const boardPiece = boardPieceForFenPiece(piece);
+      const source = document.querySelector<HTMLElement>(
+        `[data-piece-id="${boardPiece}"]`,
+      );
+      const destination = document.querySelector<HTMLElement>(
+        `[data-square="${square}"]`,
+      );
+      if (!source || !destination) return [];
+
+      const sourceRect = source.getBoundingClientRect();
+      const destinationRect = destination.getBoundingClientRect();
+      return [
+        {
+          id: boardPiece,
+          piece: boardPiece,
+          square,
+          left: sourceRect.left,
+          top: sourceRect.top,
+          size: sourceRect.width,
+          x:
+            destinationRect.left +
+            destinationRect.width / 2 -
+            (sourceRect.left + sourceRect.width / 2),
+          y:
+            destinationRect.top +
+            destinationRect.height / 2 -
+            (sourceRect.top + sourceRect.height / 2),
+          moving: false,
+        },
+      ];
+    });
+
+    setAnswer(target);
+    setAnswerRevealed(true);
+    setRevealSettled(flights.length === 0);
+    setRevealFlights(flights);
+    if (flights.length > 0) {
+      revealFrame.current = window.requestAnimationFrame(() => {
+        setRevealFlights((current) =>
+          current.map((flight) => ({ ...flight, moving: true })),
+        );
+        revealFrame.current = null;
+      });
+      revealTimers.current = [
+        window.setTimeout(() => setRevealSettled(true), BOARD_ANIMATION_MS),
+        window.setTimeout(() => setRevealFlights([]), REVEAL_FLIGHT_MS + 50),
+      ];
+    }
+  };
+
+  const boardDisplayPosition =
+    answerRevealed && !revealSettled
+      ? Object.fromEntries(
+          Object.entries(answer).filter(
+            ([square]) =>
+              !revealFlights.some((flight) => flight.square === square),
+          ),
+        )
+      : answer;
   const boardPosition =
-    phase === "preview" ? positionToFen(target) : positionToFen(answer);
+    phase === "preview"
+      ? positionToFen(target)
+      : positionToFen(boardDisplayPosition);
 
   const whitePool = piecePool.filter(({ piece }) => piece.startsWith("w"));
   const blackPool = piecePool.filter(({ piece }) => piece.startsWith("b"));
@@ -263,6 +449,7 @@ export function ArrangeWhatYouSaw() {
             boardOrientation: "white",
             allowDragging: phase === "recall",
             allowDragOffBoard: true,
+            animationDurationInMs: BOARD_ANIMATION_MS,
             squareStyles: resultSquareStyles,
             onPieceDrop,
             onSquareClick,
@@ -276,6 +463,14 @@ export function ArrangeWhatYouSaw() {
                   <Box
                     className="arrange-training__spare-piece"
                     key={token.id}
+                    data-piece-id={token.piece}
+                    style={{
+                      opacity: revealFlights.some(
+                        (flight) => flight.id === token.piece,
+                      )
+                        ? 0
+                        : 1,
+                    }}
                   >
                     <SparePiece pieceType={token.piece} />
                   </Box>
@@ -299,12 +494,39 @@ export function ArrangeWhatYouSaw() {
                   <Box
                     className="arrange-training__spare-piece"
                     key={token.id}
+                    data-piece-id={token.piece}
+                    style={{
+                      opacity: revealFlights.some(
+                        (flight) => flight.id === token.piece,
+                      )
+                        ? 0
+                        : 1,
+                    }}
                   >
                     <SparePiece pieceType={token.piece} />
                   </Box>
                 ))}
               </Box>
             </Box>
+            {revealFlights.map((flight) => (
+              <Box
+                aria-hidden="true"
+                className="arrange-training__flight-piece"
+                data-testid="reveal-flight"
+                key={flight.id}
+                sx={{
+                  left: flight.left,
+                  top: flight.top,
+                  width: flight.size,
+                  height: flight.size,
+                  transform: flight.moving
+                    ? `translate(${flight.x}px, ${flight.y}px)`
+                    : "translate(0, 0)",
+                }}
+              >
+                <SparePiece pieceType={flight.piece} />
+              </Box>
+            ))}
           </Box>
         </ChessboardProvider>
       }
@@ -340,15 +562,38 @@ export function ArrangeWhatYouSaw() {
               ? "Perfect recall!"
               : `You placed ${score} of ${pieceCount} pieces correctly.`}
           </Alert>
-          <Button variant="outlined" onClick={() => setPhase("setup")}>
+          {score !== pieceCount && !answerRevealed && (
+            <Button variant="outlined" onClick={revealAnswer}>
+              Reveal answer
+            </Button>
+          )}
+          <Button
+            variant="outlined"
+            onClick={() => {
+              clearRevealAnimation();
+              setActiveHistoryId(null);
+              setPhase("setup");
+            }}
+          >
             Try another position
           </Button>
           <Button
             variant="text"
             onClick={() => {
+              clearRevealAnimation();
               setAnswer({});
               setPiecePool(createPiecePool({}));
               setRemoveMode(false);
+              setAnswerRevealed(false);
+              if (activeHistoryId) {
+                setHistory((entries) =>
+                  entries.map((entry) =>
+                    entry.id === activeHistoryId
+                      ? { ...entry, outcome: "in_progress" }
+                      : entry,
+                  ),
+                );
+              }
               setPhase("recall");
             }}
           >
@@ -378,11 +623,27 @@ export function ArrangeWhatYouSaw() {
         />
       </Stack>
 
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={autoAdvance}
+            onChange={(event) => setAutoAdvance(event.target.checked)}
+          />
+        }
+        label="Jump to next puzzle"
+      />
+
       {(phase === "setup" || phase === "result") && (
         <Button variant="contained" onClick={startRound}>
           Show position
         </Button>
       )}
+
+      <TrainingPerformanceHistory
+        entries={historyItems}
+        activeId={activeHistoryId}
+        onSelect={replayHistoryEntry}
+      />
     </TrainingLayout>
   );
 }
