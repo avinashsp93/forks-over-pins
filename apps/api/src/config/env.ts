@@ -1,3 +1,5 @@
+import "dotenv/config";
+
 const parsedPort = Number(process.env.PORT ?? 4000);
 
 if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
