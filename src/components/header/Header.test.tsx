@@ -34,7 +34,7 @@ describe("Header account menu", () => {
     expect(screen.queryByRole("menuitem", { name: "Profile" })).not.toBeInTheDocument();
   });
 
-  it("uses only the dark navbar logo and keeps the app title as text", () => {
+  it("uses only the dark navbar logo", () => {
     render(
       <Header
         activeSet="mate_in_1"
@@ -53,6 +53,6 @@ describe("Header account menu", () => {
     ]);
     expect(
       screen.queryByRole("heading", { name: "Forks Over Pins" }),
-    ).toBeInTheDocument();
+    ).not.toBeInTheDocument();
   });
 });

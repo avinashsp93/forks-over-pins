@@ -73,6 +73,7 @@ function positionToFen(position: Position) {
   return `${rows.join("/")} w - - 0 1`;
 }
 
+const PIECE_TYPES = ["K", "Q", "R", "B", "N", "P"];
 const PIECES_PER_SIDE = [
   "K",
   "Q",
@@ -91,10 +92,14 @@ const PIECES_PER_SIDE = [
   "P",
   "P",
 ];
-const PIECE_ORDER = PIECES_PER_SIDE.flatMap((piece) => [`w${piece}`, `b${piece}`]);
+const PIECE_ORDER = PIECE_TYPES.flatMap((piece) => [`w${piece}`, `b${piece}`]);
+const PIECE_INVENTORY = PIECES_PER_SIDE.flatMap((piece) => [
+  `w${piece}`,
+  `b${piece}`,
+]);
 
 function createRandomPosition(pieceCount: number) {
-  const shuffledPieces = PIECE_ORDER.map(fenPieceForBoardPiece);
+  const shuffledPieces = PIECE_INVENTORY.map(fenPieceForBoardPiece);
   for (let index = shuffledPieces.length - 1; index > 0; index -= 1) {
     const randomIndex = Math.floor(Math.random() * (index + 1));
     [shuffledPieces[index], shuffledPieces[randomIndex]] = [
@@ -135,28 +140,11 @@ function boardPieceForFenPiece(piece: string) {
     : `b${piece.toUpperCase()}`;
 }
 
-function createPiecePool(position: Position): PieceToken[] {
-  const targetPieces = Object.values(position).map(boardPieceForFenPiece);
-  const pieces = [...targetPieces];
-  const includedCounts = new Map<string, number>();
-  targetPieces.forEach((piece) => {
-    includedCounts.set(piece, (includedCounts.get(piece) ?? 0) + 1);
-  });
-  const minimumPoolSize = Math.max(12, targetPieces.length);
-
-  for (const piece of PIECE_ORDER) {
-    if (pieces.length >= minimumPoolSize) break;
-    const includedCount = includedCounts.get(piece) ?? 0;
-    const inventoryCount = PIECE_ORDER.filter(
-      (inventoryPiece) => inventoryPiece === piece,
-    ).length;
-    if (includedCount >= inventoryCount) continue;
-
-    pieces.push(piece);
-    includedCounts.set(piece, includedCount + 1);
-  }
-
-  return pieces.map((piece, index) => ({ id: `${piece}-${index}`, piece }));
+function createPiecePool(): PieceToken[] {
+  return PIECE_ORDER.map((piece, index) => ({
+    id: `${piece}-${index}`,
+    piece,
+  }));
 }
 
 function countMatchingSquares(target: Position, answer: Position) {
@@ -195,7 +183,7 @@ export function ArrangeWhatYouSaw({
   );
   const [answer, setAnswer] = useState<Position>({});
   const [piecePool, setPiecePool] = useState<PieceToken[]>(() =>
-    createPiecePool({}),
+    createPiecePool(),
   );
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -233,7 +221,7 @@ export function ArrangeWhatYouSaw({
 
     if (secondsLeft <= 0) {
       setAnswer({});
-      setPiecePool(createPiecePool(target));
+      setPiecePool(createPiecePool());
       setPhase("recall");
       return;
     }
@@ -267,7 +255,7 @@ export function ArrangeWhatYouSaw({
     setSecondsLeft(safeDuration);
     setTarget(entry.target);
     setAnswer({});
-    setPiecePool(createPiecePool(entry.target));
+    setPiecePool(createPiecePool());
     setScore(0);
     setAnswerRevealed(false);
     setIsHistoryReplay(false);
@@ -344,7 +332,7 @@ export function ArrangeWhatYouSaw({
     setPieceCount(entry.pieceCount);
     const submittedAnswer = entry.submittedAnswer ?? {};
     setAnswer(submittedAnswer);
-    setPiecePool(createPiecePool(entry.target));
+    setPiecePool(createPiecePool());
     setScore(countMatchingSquares(entry.target, submittedAnswer));
     setAnswerRevealed(false);
     setIsHistoryReplay(false);
@@ -361,7 +349,7 @@ export function ArrangeWhatYouSaw({
     setPieceCount(entry.pieceCount);
     setSecondsLeft(entry.duration);
     setAnswer({});
-    setPiecePool(createPiecePool(entry.target));
+    setPiecePool(createPiecePool());
     setScore(0);
     setAnswerRevealed(false);
     setIsHistoryReplay(true);
@@ -421,23 +409,16 @@ export function ArrangeWhatYouSaw({
       answerPieceCounts.set(piece, count - 1);
       return false;
     });
-    const usedTokenIds = new Set<string>();
     const flights = missingPieces.flatMap(([square, piece]) => {
       const boardPiece = boardPieceForFenPiece(piece);
-      const source = Array.from(
-        document.querySelectorAll<HTMLElement>(
+      const source = document.querySelector<HTMLElement>(
         `[data-piece-id="${boardPiece}"]`,
-        ),
-      ).find((element) => {
-        const tokenId = element.dataset.pieceTokenId;
-        return tokenId !== undefined && !usedTokenIds.has(tokenId);
-      });
+      );
       const destination = document.querySelector<HTMLElement>(
         `[data-square="${square}"]`,
       );
       const tokenId = source?.dataset.pieceTokenId;
       if (!source || !destination || !tokenId) return [];
-      usedTokenIds.add(tokenId);
 
       const sourceRect = source.getBoundingClientRect();
       const destinationRect = destination.getBoundingClientRect();
@@ -497,7 +478,6 @@ export function ArrangeWhatYouSaw({
 
   const whitePool = piecePool.filter(({ piece }) => piece.startsWith("w"));
   const blackPool = piecePool.filter(({ piece }) => piece.startsWith("b"));
-  const hasLargeTrays = Math.max(whitePool.length, blackPool.length) > 6;
 
   const status =
     phase === "preview"
@@ -523,6 +503,7 @@ export function ArrangeWhatYouSaw({
 
   return (
     <TrainingLayout
+      className="training-layout--arrange"
       title="Arrange what you saw"
       description="Memorize a chess position, then place the pieces back on their original squares."
       streak={streak}
@@ -540,17 +521,7 @@ export function ArrangeWhatYouSaw({
             boardStyle: { boxShadow: "0 0 10px 1px #684832" },
           }}
         >
-          <Box
-            className={[
-              "arrange-training__board-layout",
-              "arrange-training__board-layout--with-trays",
-              hasLargeTrays
-                ? "arrange-training__board-layout--with-large-trays"
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-          >
+          <Box className="arrange-training__board-layout arrange-training__board-layout--side-trays">
             <Box className="arrange-training__tray arrange-training__tray--black">
               <Box className="arrange-training__tray-pieces">
                 {blackPool.map((token) => (
@@ -570,12 +541,6 @@ export function ArrangeWhatYouSaw({
                   </Box>
                 ))}
               </Box>
-              <Typography
-                className="arrange-training__tray-label"
-                variant="caption"
-              >
-                Black pieces
-              </Typography>
             </Box>
 
             <Box className="arrange-training__board">
@@ -583,12 +548,6 @@ export function ArrangeWhatYouSaw({
             </Box>
 
             <Box className="arrange-training__tray arrange-training__tray--white">
-              <Typography
-                className="arrange-training__tray-label"
-                variant="caption"
-              >
-                White pieces
-              </Typography>
               <Box className="arrange-training__tray-pieces">
                 {whitePool.map((token) => (
                   <Box
@@ -679,7 +638,7 @@ export function ArrangeWhatYouSaw({
               onClick={() => {
                 clearRevealAnimation();
                 setAnswer({});
-                setPiecePool(createPiecePool({}));
+                setPiecePool(createPiecePool());
                 setAnswerRevealed(false);
                 if (activeHistoryId) {
                   setHistory((entries) =>
@@ -714,7 +673,9 @@ export function ArrangeWhatYouSaw({
         score === pieceCount &&
         isHistoryReplay &&
         !nextUnsolvedHistoryEntry && (
-          <Alert severity="info">No unsolved positions remain in your history.</Alert>
+          <Alert severity="info">
+            No unsolved positions remain in your history.
+          </Alert>
         )}
 
       <Stack spacing={2}>
@@ -733,10 +694,7 @@ export function ArrangeWhatYouSaw({
             min={MIN_PIECE_COUNT}
             max={MAX_PIECE_COUNT}
             step={1}
-            marks={[
-              { value: MIN_PIECE_COUNT },
-              { value: MAX_PIECE_COUNT },
-            ]}
+            marks={[{ value: MIN_PIECE_COUNT }, { value: MAX_PIECE_COUNT }]}
             valueLabelDisplay="on"
             disabled={phase === "preview"}
             onChange={(_, value) => {
@@ -790,9 +748,9 @@ export function ArrangeWhatYouSaw({
       {phase === "result" &&
         score === pieceCount &&
         (!isHistoryReplay || nextUnsolvedHistoryEntry) && (
-        <Button variant="contained" onClick={goToNextPosition}>
-          Next position
-        </Button>
+          <Button variant="contained" onClick={goToNextPosition}>
+            Next position
+          </Button>
         )}
 
       <TrainingPerformanceHistory

@@ -12,7 +12,6 @@ import {
   Popper,
   Stack,
   Toolbar,
-  Typography,
 } from "@mui/material";
 import { PUZZLE_SET_LABELS } from "../../types/puzzle";
 import type { PuzzleSetKey } from "../../types/puzzle";

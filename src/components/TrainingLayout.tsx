@@ -3,6 +3,7 @@ import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import "./TrainingLayout.css";
 
 type TrainingLayoutProps = {
+  className?: string;
   title: string;
   description: string;
   streak: number;
@@ -13,6 +14,7 @@ type TrainingLayoutProps = {
 };
 
 export function TrainingLayout({
+  className,
   title,
   description,
   streak,
@@ -22,7 +24,10 @@ export function TrainingLayout({
   children,
 }: TrainingLayoutProps) {
   return (
-    <Box component="section" className="training-layout">
+    <Box
+      component="section"
+      className={["training-layout", className].filter(Boolean).join(" ")}
+    >
       <Paper elevation={0} className="training-layout__surface training-layout__board">
         <Stack spacing={2}>
           <Stack direction="row" className="training-layout__board-meta">

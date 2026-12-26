@@ -47,6 +47,14 @@
   margin-top: 4px;
 }
 
+.training-layout--arrange {
+  max-width: 1320px;
+}
+
+.training-layout--arrange .training-layout__board-content {
+  max-width: 800px;
+}
+
 @media (min-width: 600px) {
   .training-layout__board {
     padding: 16px;
@@ -60,5 +68,9 @@
 @media (min-width: 900px) {
   .training-layout {
     grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+  }
+
+  .training-layout--arrange {
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.8fr);
   }
 }

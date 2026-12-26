@@ -50,11 +50,13 @@ describe("App", () => {
     );
   });
 
-  it("renders the app title and the initial puzzle description", () => {
+  it("renders navbar branding and the initial puzzle description", () => {
     render(<App />);
     expect(
-      screen.getByRole("heading", { name: "Forks Over Pins" }),
-    ).toBeInTheDocument();
+      screen.getAllByRole("img", { name: "Forks Over Pins" }).map((image) =>
+        image.getAttribute("src"),
+      ),
+    ).toEqual(["/forks-over-pins-dark-mode.svg"]);
     expect(screen.getByText(/White to move\. Mate in 1/i)).toBeInTheDocument();
     expect(screen.getByText(/Puzzle 1 \/ \d+/i)).toBeInTheDocument();
   });
@@ -112,14 +114,14 @@ describe("App", () => {
     expect(screen.getByText("White pieces")).toBeInTheDocument();
     expect(
       document.querySelector(".arrange-training__board-layout"),
-    ).toHaveClass("arrange-training__board-layout--with-trays");
+    ).toHaveClass("arrange-training__board-layout--side-trays");
 
-    fireEvent.click(screen.getByRole("button", { name: "Show position" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
     expect(screen.getByText("Black pieces")).toBeInTheDocument();
     expect(screen.getByText("White pieces")).toBeInTheDocument();
     expect(
       document.querySelector(".arrange-training__board-layout"),
-    ).toHaveClass("arrange-training__board-layout--with-trays");
+    ).toHaveClass("arrange-training__board-layout--side-trays");
   });
 
   it("navigates to Replicate moves", async () => {
@@ -151,7 +153,7 @@ describe("App", () => {
       screen.getByRole("slider", { name: /Preview duration/i }),
       { key: "Home" },
     );
-    fireEvent.click(screen.getByRole("button", { name: "Show position" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });

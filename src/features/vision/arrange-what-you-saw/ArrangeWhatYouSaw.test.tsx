@@ -246,7 +246,17 @@ describe("ArrangeWhatYouSaw", () => {
     const placement = (boardPosition(screen.getByTestId("board-provider")) ?? "")
       .split(" ")[0];
     expect((placement.match(/[prnbqk]/gi) ?? [])).toHaveLength(32);
-    expect(screen.getAllByTestId("draggable-spare-piece")).toHaveLength(32);
+    expect(screen.getAllByTestId("draggable-spare-piece")).toHaveLength(12);
+    expect(
+      document.querySelectorAll(
+        ".arrange-training__tray--black .arrange-training__spare-piece",
+      ),
+    ).toHaveLength(6);
+    expect(
+      document.querySelectorAll(
+        ".arrange-training__tray--white .arrange-training__spare-piece",
+      ),
+    ).toHaveLength(6);
   });
 
   it("shows a submitted position in history before offering replay", async () => {
