@@ -1,3 +1,7 @@
 .performance-history__heading {
   font-weight: 700;
 }
+
+.performance-history__empty {
+  margin-top: 4px;
+}
