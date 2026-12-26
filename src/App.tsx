@@ -6,9 +6,9 @@ import { Box } from "@mui/material";
 import { useState } from "react";
 import { useAppNavigation } from "./hooks/useAppNavigation";
 import { usePuzzleEngine } from "./hooks/usePuzzleEngine";
-import { WhoGuardsWhom } from "./components/WhoGuardsWhom/WhoGuardsWhom";
-import { ArrangeWhatYouSaw } from "./components/ArrangeWhatYouSaw/ArrangeWhatYouSaw";
-import { ReplicateMoves } from "./components/ReplicateMoves/ReplicateMoves";
+import { WhoGuardsWhom } from "./features/vision/who-guards-whom/WhoGuardsWhom";
+import { ArrangeWhatYouSaw } from "./features/vision/arrange-what-you-saw/ArrangeWhatYouSaw";
+import { ReplicateMoves } from "./features/vision/replicate-moves/ReplicateMoves";
 import type { ArrangeHistoryEntry, ReplicateHistoryEntry } from "./types/visionHistory";
 import "./App.css";
 
