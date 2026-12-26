@@ -34,9 +34,9 @@ No PNG, GIF, WebP, video, or standalone font assets were found in the tracked re
 
 ## Architecture decisions
 
-### Keep the current app frontend-only
+### Keep public chess datasets in the frontend
 
-The API is intentionally limited to a health endpoint until real server-side requirements emerge. It is not used to proxy public chess datasets. Add authentication, authorization, persistence, or protected asset delivery only when those features are implemented.
+The repository now has an Express API foundation for future server-side capabilities. It currently exposes only a health endpoint and does not proxy public chess datasets. Add authentication, authorization, persistence, or protected asset delivery only alongside real features that require them.
 
 ### Keep small brand and presentation assets local
 
@@ -55,6 +55,6 @@ The PDF is relatively large and no runtime use was found in the inspected applic
 1. Confirm the intended purpose and ownership of `chess-puzzles.pdf` and `raw-data-json/` before any cleanup.
 2. Verify production static-host compression and deep-link fallback configuration at deployment time.
 3. Consider versioned dataset filenames or a manifest only when dataset updates need independent cache invalidation.
-4. Revisit a backend/API only when there is a real server-side capability to implement (accounts, persistence, uploads, protected data, or dynamic dataset administration).
+4. Extend the API only when a real server-side capability is defined (accounts, persistence, uploads, protected data, or dynamic dataset administration).
 
 The active checkmate datasets were renamed to kebab-case filenames and moved with the frontend into `apps/web`; their JSON contents and runtime behavior were not changed. The unreferenced raw source datasets and PDF remain untouched.
