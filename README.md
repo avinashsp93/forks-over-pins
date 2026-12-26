@@ -17,6 +17,8 @@ Install dependencies from the repository root:
 npm install
 ```
 
+Run this once after pulling the monorepo restructuring so npm can refresh the workspace lockfile before starting either app.
+
 Start the frontend and API together:
 
 ```bash
