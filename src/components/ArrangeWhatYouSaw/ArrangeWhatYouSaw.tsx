@@ -12,7 +12,12 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Chessboard, ChessboardProvider, SparePiece } from "react-chessboard";
+import {
+  Chessboard,
+  ChessboardProvider,
+  SparePiece,
+  defaultPieces,
+} from "react-chessboard";
 import { TrainingLayout } from "../TrainingLayout";
 import { TrainingPerformanceHistory } from "../TrainingPerformanceHistory";
 import type { ArrangeHistoryEntry } from "../../types/visionHistory";
@@ -20,7 +25,7 @@ import "./ArrangeWhatYouSaw.css";
 
 const FILES = "abcdefgh";
 
-type Phase = "setup" | "preview" | "recall" | "result";
+type Phase = "setup" | "preview" | "recall" | "result" | "history";
 type Position = Record<string, string>;
 type PieceToken = { id: string; piece: string };
 type RevealFlight = {
@@ -178,6 +183,7 @@ export function ArrangeWhatYouSaw({
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [autoAdvance, setAutoAdvance] = useState(false);
+  const [isHistoryReplay, setIsHistoryReplay] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [revealSettled, setRevealSettled] = useState(true);
   const [revealFlights, setRevealFlights] = useState<RevealFlight[]>([]);
@@ -243,16 +249,17 @@ export function ArrangeWhatYouSaw({
     setRemoveMode(false);
     setScore(0);
     setAnswerRevealed(false);
+    setIsHistoryReplay(false);
     setPhase("preview");
     setHistory((entries) => [...entries, entry]);
     setActiveHistoryId(entry.id);
   }, [clearRevealAnimation, duration, pieceCount, setActiveHistoryId, setHistory]);
 
   useEffect(() => {
-    if (!autoAdvance || phase !== "result") return;
+    if (!autoAdvance || phase !== "result" || isHistoryReplay) return;
     const timer = window.setTimeout(startRound, 900);
     return () => window.clearTimeout(timer);
-  }, [autoAdvance, answerRevealed, phase, startRound]);
+  }, [autoAdvance, answerRevealed, isHistoryReplay, phase, startRound]);
 
   const onPieceDrop = ({
     piece,
@@ -308,13 +315,33 @@ export function ArrangeWhatYouSaw({
       const outcome = nextScore === pieceCount ? "solved" : "incorrect";
       setHistory((entries) =>
         entries.map((entry) =>
-          entry.id === activeHistoryId ? { ...entry, outcome } : entry,
+          entry.id === activeHistoryId
+            ? { ...entry, outcome, submittedAnswer: { ...answer } }
+            : entry,
         ),
       );
     }
   };
 
-  const replayHistoryEntry = (id: string) => {
+  const viewHistoryEntry = (id: string) => {
+    const entry = history.find((item) => item.id === id);
+    if (!entry) return;
+    clearRevealAnimation();
+    setTarget(entry.target);
+    setDuration(entry.duration);
+    setPieceCount(entry.pieceCount);
+    const submittedAnswer = entry.submittedAnswer ?? {};
+    setAnswer(submittedAnswer);
+    setPiecePool(createPiecePool(entry.target));
+    setRemoveMode(false);
+    setScore(countMatchingSquares(entry.target, submittedAnswer));
+    setAnswerRevealed(false);
+    setIsHistoryReplay(false);
+    setPhase("history");
+    setActiveHistoryId(id);
+  };
+
+  const startHistoryEntry = (id: string) => {
     const entry = history.find((item) => item.id === id);
     if (!entry) return;
     clearRevealAnimation();
@@ -327,13 +354,40 @@ export function ArrangeWhatYouSaw({
     setRemoveMode(false);
     setScore(0);
     setAnswerRevealed(false);
+    setIsHistoryReplay(true);
     setPhase("preview");
+    setActiveHistoryId(entry.id);
     setHistory((entries) =>
       entries.map((item) =>
-        item.id === id ? { ...item, outcome: "in_progress" } : item,
+        item.id === entry.id ? { ...item, outcome: "in_progress" } : item,
       ),
     );
-    setActiveHistoryId(id);
+  };
+
+  const retryHistoryEntry = () => {
+    if (activeHistoryId) startHistoryEntry(activeHistoryId);
+  };
+
+  const nextUnsolvedHistoryEntry = (() => {
+    const currentIndex = history.findIndex(
+      (entry) => entry.id === activeHistoryId,
+    );
+    if (currentIndex < 0) return undefined;
+    const followingEntries = [
+      ...history.slice(currentIndex + 1),
+      ...history.slice(0, currentIndex),
+    ];
+    return followingEntries.find((entry) => entry.outcome !== "solved");
+  })();
+
+  const goToNextPosition = () => {
+    if (!isHistoryReplay) {
+      startRound();
+      return;
+    }
+    if (nextUnsolvedHistoryEntry) {
+      startHistoryEntry(nextUnsolvedHistoryEntry.id);
+    }
   };
 
   const historyItems = history.map((entry, index) => ({
@@ -341,6 +395,9 @@ export function ArrangeWhatYouSaw({
     outcome: entry.outcome,
     label: `Exercise ${index + 1}`,
   }));
+  const selectedHistoryEntry = history.find(
+    (entry) => entry.id === activeHistoryId,
+  );
 
   const revealAnswer = () => {
     clearRevealAnimation();
@@ -422,9 +479,11 @@ export function ArrangeWhatYouSaw({
         ? "Arrange the pieces"
         : phase === "result"
           ? "Round complete"
-          : "Ready";
+          : phase === "history"
+            ? "Previous attempt"
+            : "Ready";
   const resultSquareStyles: Record<string, CSSProperties> =
-    phase === "result"
+    phase === "result" || phase === "history"
       ? Object.fromEntries(
           Object.entries(answer).map(([square, piece]) => [
             square,
@@ -508,25 +567,28 @@ export function ArrangeWhatYouSaw({
                 ))}
               </Box>
             </Box>
-            {revealFlights.map((flight) => (
-              <Box
-                aria-hidden="true"
-                className="arrange-training__flight-piece"
-                data-testid="reveal-flight"
-                key={flight.id}
-                sx={{
-                  left: flight.left,
-                  top: flight.top,
-                  width: flight.size,
-                  height: flight.size,
-                  transform: flight.moving
-                    ? `translate(${flight.x}px, ${flight.y}px)`
-                    : "translate(0, 0)",
-                }}
-              >
-                <SparePiece pieceType={flight.piece} />
-              </Box>
-            ))}
+            {revealFlights.map((flight) => {
+              const FlightPiece = defaultPieces[flight.piece];
+              return (
+                <Box
+                  aria-hidden="true"
+                  className="arrange-training__flight-piece"
+                  data-testid="reveal-flight"
+                  key={flight.id}
+                  sx={{
+                    left: flight.left,
+                    top: flight.top,
+                    width: flight.size,
+                    height: flight.size,
+                    transform: flight.moving
+                      ? `translate(${flight.x}px, ${flight.y}px)`
+                      : "translate(0, 0)",
+                  }}
+                >
+                  <FlightPiece square={flight.square} />
+                </Box>
+              );
+            })}
           </Box>
         </ChessboardProvider>
       }
@@ -567,40 +629,62 @@ export function ArrangeWhatYouSaw({
               Reveal answer
             </Button>
           )}
-          <Button
-            variant="outlined"
-            onClick={() => {
-              clearRevealAnimation();
-              setActiveHistoryId(null);
-              setPhase("setup");
-            }}
-          >
-            Try another position
-          </Button>
-          <Button
-            variant="text"
-            onClick={() => {
-              clearRevealAnimation();
-              setAnswer({});
-              setPiecePool(createPiecePool({}));
-              setRemoveMode(false);
-              setAnswerRevealed(false);
-              if (activeHistoryId) {
-                setHistory((entries) =>
-                  entries.map((entry) =>
-                    entry.id === activeHistoryId
-                      ? { ...entry, outcome: "in_progress" }
-                      : entry,
-                  ),
-                );
-              }
-              setPhase("recall");
-            }}
-          >
-            Try this position again
+          {score !== pieceCount && (
+            <Button
+              variant="outlined"
+              onClick={() => {
+                clearRevealAnimation();
+                setActiveHistoryId(null);
+                setPhase("setup");
+              }}
+            >
+              Try another position
+            </Button>
+          )}
+          {score !== pieceCount && (
+            <Button
+              variant="text"
+              onClick={() => {
+                clearRevealAnimation();
+                setAnswer({});
+                setPiecePool(createPiecePool({}));
+                setRemoveMode(false);
+                setAnswerRevealed(false);
+                if (activeHistoryId) {
+                  setHistory((entries) =>
+                    entries.map((entry) =>
+                      entry.id === activeHistoryId
+                        ? { ...entry, outcome: "in_progress" }
+                        : entry,
+                    ),
+                  );
+                }
+                setPhase("recall");
+              }}
+            >
+              Try this position again
+            </Button>
+          )}
+        </>
+      )}
+      {phase === "history" && (
+        <>
+          <Alert severity="info">
+            {selectedHistoryEntry?.submittedAnswer !== undefined
+              ? `Submitted position — ${score} of ${pieceCount} pieces correctly placed.`
+              : "No submitted position is available for this exercise."}
+          </Alert>
+          <Button variant="contained" onClick={retryHistoryEntry}>
+            Try this again
           </Button>
         </>
       )}
+      {phase === "result" &&
+        score === pieceCount &&
+        isHistoryReplay &&
+        !nextUnsolvedHistoryEntry && (
+          <Alert severity="info">No unsolved positions remain in your history.</Alert>
+        )}
 
       <Stack spacing={2}>
         <TextField
@@ -633,16 +717,23 @@ export function ArrangeWhatYouSaw({
         label="Jump to next puzzle"
       />
 
-      {(phase === "setup" || phase === "result") && (
+      {phase === "setup" && (
         <Button variant="contained" onClick={startRound}>
-          Show position
+          Start game
         </Button>
       )}
+      {phase === "result" &&
+        score === pieceCount &&
+        (!isHistoryReplay || nextUnsolvedHistoryEntry) && (
+        <Button variant="contained" onClick={goToNextPosition}>
+          Next position
+        </Button>
+        )}
 
       <TrainingPerformanceHistory
         entries={historyItems}
         activeId={activeHistoryId}
-        onSelect={replayHistoryEntry}
+        onSelect={viewHistoryEntry}
       />
     </TrainingLayout>
   );
