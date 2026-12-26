@@ -9,6 +9,7 @@ import { WhoGuardsWhom } from "./components/WhoGuardsWhom/WhoGuardsWhom";
 import { ArrangeWhatYouSaw } from "./components/ArrangeWhatYouSaw/ArrangeWhatYouSaw";
 import { ReplicateMoves } from "./components/ReplicateMoves/ReplicateMoves";
 import type { ArrangeHistoryEntry, ReplicateHistoryEntry } from "./types/visionHistory";
+import "./App.css";
 
 function App() {
   const [activeView, setActiveView] = useState<'checkmates' | 'guarding' | 'arrange' | 'replicate'>('checkmates');
@@ -17,7 +18,6 @@ function App() {
   const [replicateHistory, setReplicateHistory] = useState<ReplicateHistoryEntry[]>([]);
   const [replicateActiveHistoryId, setReplicateActiveHistoryId] = useState<string | null>(null);
   const {
-
     activeSet,
     puzzle,
     puzzleIndex,
@@ -46,7 +46,7 @@ function App() {
   }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100svh' }}>
+    <Box className="app-shell">
       <Header
         activeSet={activeSet}
         onSelectSet={(set) => {
@@ -56,7 +56,7 @@ function App() {
         activeView={activeView}
         onSelectView={setActiveView}
       />
-      <Box component="main" sx={{ flex: 1, p: { xs: 2, sm: 3, md: 4 }, display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
+      <Box component="main" className="app-main">
         {activeView === 'guarding' ? (
           <WhoGuardsWhom />
         ) : activeView === 'arrange' ? (
