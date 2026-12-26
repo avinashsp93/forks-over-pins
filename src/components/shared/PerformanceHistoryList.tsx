@@ -11,6 +11,7 @@ type PerformanceHistoryOutcome = "in_progress" | "solved" | "incorrect";
 export type PerformanceHistoryListEntry = {
   id: string;
   label: string;
+  tooltipLabel?: string;
   outcome: PerformanceHistoryOutcome;
   isCurrent: boolean;
 };
@@ -37,7 +38,10 @@ export function PerformanceHistoryList({
               : RadioButtonUnchecked;
 
         return (
-          <Tooltip title={`${tooltipAction} ${entry.label}`} key={entry.id}>
+          <Tooltip
+            title={`${tooltipAction} ${entry.tooltipLabel ?? entry.label}`}
+            key={entry.id}
+          >
             <IconButton
               size="small"
               color={
