@@ -21,6 +21,7 @@ import type {
   ReplicateHistoryEntry,
   ReplicateSequenceMove,
 } from "../../types/visionHistory";
+import "./ReplicateMoves.css";
 
 type StartMode = "opening" | "middlegame" | "endgame";
 type Phase = "setup" | "preview" | "recall" | "success" | "failed";
@@ -604,42 +605,18 @@ export function ReplicateMoves({
         <Box
           data-testid="replicate-sequence-panel"
           aria-busy={datasetLoading}
-          sx={{
-            boxSizing: "border-box",
-            height: 150,
-            p: 1,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 1,
-            overflow: "hidden",
-          }}
+          className="replicate-moves__sequence-panel"
         >
           <Typography
             variant="subtitle2"
-            sx={{
-              fontWeight: 700,
-              display: "-webkit-box",
-              WebkitBoxOrient: "vertical",
-              WebkitLineClamp: 2,
-              height: 36,
-              lineHeight: "18px",
-              overflow: "hidden",
-              overflowWrap: "anywhere",
-            }}
+            className="replicate-moves__sequence-title"
           >
             {exercise.title ? `${exercise.title} — ` : ""}Move sequence
           </Typography>
           <Stack
             data-testid="replicate-move-chips"
             direction="row"
-            sx={{
-              flexWrap: "wrap",
-              alignContent: "flex-start",
-              gap: 0.5,
-              mt: 0.5,
-              maxHeight: 92,
-              overflow: "hidden",
-            }}
+            className="replicate-moves__move-chips"
           >
             {sequence.map((move, index) => {
               const isPreviewingMove =
@@ -650,32 +627,8 @@ export function ReplicateMoves({
                   size="small"
                   variant="filled"
                   color={isPreviewingMove ? "secondary" : "default"}
+                  className={`replicate-moves__move-chip replicate-moves__move-chip--${isPreviewingMove ? "preview" : move.color === "w" ? "white" : "black"}`}
                   label={`${move.color === "w" ? `${move.moveNumber}.` : `${move.moveNumber}...`} ${move.san}`}
-                  sx={{
-                    minWidth: 0,
-                    maxWidth: "100%",
-                    height: 20,
-                    justifyContent: "flex-start",
-                    background: isPreviewingMove
-                      ? "linear-gradient(120deg, #94603e 0%, #bd916f 100%)"
-                      : move.color === "w"
-                        ? "linear-gradient(135deg, #fffaf4 0%, #f6ecdf 100%)"
-                        : "linear-gradient(135deg, #f2e7d9 0%, #e8d2bb 100%)",
-                    color: isPreviewingMove ? "#fffaf4" : "#49372b",
-                    border: "1px solid",
-                    borderColor: isPreviewingMove
-                      ? "rgba(111, 69, 44, 0.24)"
-                      : "rgba(121, 86, 63, 0.16)",
-                    boxShadow: isPreviewingMove
-                      ? "0 2px 8px rgba(121, 86, 63, 0.22)"
-                      : "0 1px 3px rgba(121, 86, 63, 0.08)",
-                    "& .MuiChip-label": {
-                      px: 0.75,
-                      fontWeight: 700,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    },
-                  }}
                 />
               );
             })}
@@ -688,15 +641,7 @@ export function ReplicateMoves({
           <Box
             role="group"
             aria-label="Exercise settings"
-            sx={{
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "minmax(0, 1fr)",
-                lg: "minmax(0, 1fr) minmax(140px, 1.25fr) minmax(0, 1fr)",
-              },
-              gap: 1.5,
-              alignItems: "start",
-            }}
+            className="replicate-moves__settings"
           >
             <TextField
               select
@@ -725,12 +670,15 @@ export function ReplicateMoves({
               <MenuItem value="endgame">Endgame position</MenuItem>
             </TextField>
 
-            <Stack spacing={0.25} sx={{ minWidth: 0, mt: "-10px" }}>
+            <Stack
+              className="replicate-moves__move-count"
+              spacing={0.25}
+            >
               <Typography
                 id="replicate-move-count-label"
                 variant="caption"
                 color="text.secondary"
-                sx={{ fontWeight: 400, whiteSpace: "nowrap" }}
+                className="replicate-moves__move-count-label"
               >
                 Number of moves
               </Typography>
@@ -744,31 +692,7 @@ export function ReplicateMoves({
                 marks={[{ value: MIN_MOVE_COUNT }, { value: MAX_MOVE_COUNT }]}
                 valueLabelDisplay="on"
                 valueLabelFormat={(value) => String(value)}
-                sx={{
-                  mt: 0.75,
-                  mb: 3,
-                  "& .MuiSlider-valueLabel": {
-                    top: "calc(100% + 4px)",
-                    transform: "translateY(0) scale(0)",
-                    transformOrigin: "top center",
-                    background:
-                      "linear-gradient(120deg, #94603e 0%, #bd916f 100%)",
-                    color: "#fffaf4",
-                    borderRadius: 1,
-                    fontWeight: 700,
-                    boxShadow: "0 2px 8px rgba(121, 86, 63, 0.2)",
-                    "&:before": {
-                      top: 0,
-                      bottom: "auto",
-                      transform: "translate(-50%, -50%) rotate(45deg)",
-                      background:
-                        "linear-gradient(120deg, #94603e 0%, #bd916f 100%)",
-                    },
-                    "&.MuiSlider-valueLabelOpen": {
-                      transform: "translateY(0) scale(1)",
-                    },
-                  },
-                }}
+                className="replicate-moves__slider"
                 onChange={(_, value) => {
                   const count = typeof value === "number" ? value : value[0];
                   setMoveCount(clampMoveCount(count));
@@ -795,7 +719,7 @@ export function ReplicateMoves({
           <Typography variant="caption" color="text.secondary">
             Settings apply when you press Start; the current sequence stays unchanged while editing.
           </Typography>
-          <Box sx={{ pt: 3 }}>
+          <Box className="replicate-moves__start-action">
             <Button
               variant="contained"
               fullWidth
