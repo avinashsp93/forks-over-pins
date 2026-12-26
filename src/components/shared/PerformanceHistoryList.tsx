@@ -4,13 +4,14 @@ import {
   RadioButtonUnchecked,
 } from "@mui/icons-material";
 import { IconButton, Stack, Tooltip } from "@mui/material";
-import type { VisionHistoryOutcome } from "../../types/visionHistory";
 import "./PerformanceHistoryList.css";
+
+type PerformanceHistoryOutcome = "in_progress" | "solved" | "incorrect";
 
 export type PerformanceHistoryListEntry = {
   id: string;
   label: string;
-  outcome: VisionHistoryOutcome;
+  outcome: PerformanceHistoryOutcome;
   isCurrent: boolean;
 };
 
@@ -36,10 +37,7 @@ export function PerformanceHistoryList({
               : RadioButtonUnchecked;
 
         return (
-          <Tooltip
-            title={`${tooltipAction} ${entry.label}`}
-            key={entry.id}
-          >
+          <Tooltip title={`${tooltipAction} ${entry.label}`} key={entry.id}>
             <IconButton
               size="small"
               color={
