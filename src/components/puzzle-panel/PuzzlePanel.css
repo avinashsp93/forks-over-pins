@@ -27,18 +27,6 @@
   gap: 8px;
 }
 
-.puzzle-panel__history {
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.puzzle-panel__history-entry--current,
-.puzzle-panel__history-entry--current:hover {
-  background-color: var(--app-action-selected);
-  box-shadow: 0 0 0 4px var(--app-shadow-selected);
-}
-
 @media (min-width: 600px) {
   .puzzle-panel__actions {
     flex-direction: row;
