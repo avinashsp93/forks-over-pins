@@ -10,8 +10,8 @@
 
 .training-layout__surface {
   min-width: 0;
-  background: linear-gradient(135deg, #fffaf4 0%, #f6ecdf 68%, #efdfce 100%);
-  box-shadow: 0 10px 28px rgba(121, 86, 63, 0.14);
+  background: linear-gradient(135deg, var(--app-color-paper) 0%, var(--app-color-paper-tint) 68%, var(--app-color-paper-deep) 100%);
+  box-shadow: 0 10px 28px var(--app-shadow-medium);
 }
 
 .training-layout__board {
