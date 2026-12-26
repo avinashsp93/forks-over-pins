@@ -19,15 +19,15 @@ The repository contains 64 tracked files. The recursive Git tree was complete (n
 | `raw-data-json/mate_in_1.json` | 11,603 bytes | No runtime import found in the inspected application files | Retain as source/reference data pending provenance confirmation |
 | `raw-data-json/mate_in_2.json` | 46,218 bytes | No runtime import found in the inspected application files | Retain as source/reference data pending provenance confirmation |
 | `raw-data-json/mate_in_3.json` | 108,135 bytes | No runtime import found in the inspected application files | Retain as source/reference data pending provenance confirmation |
-| `src/data/mate_in_1.json` | 14,042 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
-| `src/data/mate_in_2.json` | 46,997 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
-| `src/data/mate_in_3.json` | 117,571 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
+| `src/data/mate-in-1.json` | 14,042 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
+| `src/data/mate-in-2.json` | 46,997 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
+| `src/data/mate-in-3.json` | 117,571 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
 
 No PNG, GIF, WebP, video, or standalone font assets were found in the tracked repository. Chess piece artwork is supplied by the existing chessboard library.
 
 ## Runtime loading and data ownership
 
-- The checkmate datasets are imported directly from `src/data` by `usePuzzleEngine`; Vite includes them in the frontend build.
+- The checkmate datasets are imported directly from `src/data` by `usePuzzleEngine` (`mate-in-1.json`, `mate-in-2.json`, and `mate-in-3.json`); Vite includes them in the frontend build.
 - Replicate Moves requests one of the two JSON files from `public/data` only when that module needs it. The existing loader validates the payload and caches successful in-flight/completed requests in memory.
 - The raw checkmate JSON files and the app's `src/data` JSON files are not byte-identical and have different record counts. They must not be treated as safe duplicates or deleted without understanding their provenance.
 - The dataset-generation script writes the Replicate Moves datasets into `public/data` by default. It documents Lichess standard rated games, January 2013 (CC0), as the source.
@@ -57,4 +57,4 @@ The PDF is relatively large and no runtime use was found in the inspected applic
 3. Consider versioned dataset filenames or a manifest only when dataset updates need independent cache invalidation.
 4. Revisit a backend/API only when there is a real server-side capability to implement (accounts, persistence, uploads, protected data, or dynamic dataset administration).
 
-**No runtime assets or datasets were moved, deleted, or rewritten as part of this audit.**
+The active checkmate datasets were renamed to kebab-case filenames; their JSON contents and runtime behavior were not changed. The unreferenced raw source datasets and PDF remain untouched.
