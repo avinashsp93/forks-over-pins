@@ -5,7 +5,8 @@
 - `apps/web` contains the browser application, Vite configuration, frontend tests, and public assets.
 - `apps/api` contains the Express HTTP service, middleware, routes, controllers, and services.
 - `packages/shared` contains contracts and types intentionally shared by applications.
-- Root-level `scripts` contains repository-wide developer utilities.
+- Root-level `scripts` contains repository-wide developer utilities, such as the combined development launcher.
+- `apps/web/scripts` contains frontend-specific tooling, including the Replicate dataset generator.
 - Root-level `docs` contains architecture decisions and project documentation.
 
 ## Naming
