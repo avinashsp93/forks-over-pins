@@ -10,7 +10,7 @@ import {
 } from "@mui/material";
 import GppGoodRounded from "@mui/icons-material/GppGoodRounded";
 import { Chessboard } from "react-chessboard";
-import { TrainingLayout } from "../../../components/TrainingLayout";
+import { TrainingLayout } from "../../../components/shared/TrainingLayout";
 import "./WhoGuardsWhom.css";
 
 type PieceType = "queen" | "rook" | "bishop" | "knight";
