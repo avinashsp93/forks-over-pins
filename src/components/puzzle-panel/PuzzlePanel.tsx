@@ -88,6 +88,9 @@ export function PuzzlePanel({
   const historyItems = performanceEntries.map((entry, index) => ({
     id: `${index}-${entry.puzzleSet}-${entry.puzzleIndex}`,
     label: `${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`,
+    tooltipLabel: entry.outcome === "in_progress"
+      ? `In progress — ${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`
+      : `${entry.outcome === "solved" ? "Solved" : "Missed"} — ${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`,
     outcome: entry.outcome,
     isCurrent:
       entry.puzzleSet === activePuzzleSet &&
@@ -153,7 +156,7 @@ export function PuzzlePanel({
             }}
           />
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" className="puzzle-panel__history-empty">
             No attempts yet.
           </Typography>
         )}
