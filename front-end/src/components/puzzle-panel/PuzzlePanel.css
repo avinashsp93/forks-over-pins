@@ -1,0 +1,38 @@
+.puzzle-panel__section-heading {
+  font-weight: 700;
+}
+
+.puzzle-panel__moves {
+  margin-top: 4px;
+  min-height: 56px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--app-border-strong);
+  border-radius: 4px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 250, 244, 0.92) 0%,
+    rgba(246, 236, 223, 0.72) 100%
+  );
+  box-shadow: 0 4px 12px var(--app-shadow-soft);
+}
+
+.puzzle-panel__move {
+  font-family: monospace;
+}
+
+.puzzle-panel__history-empty {
+  margin-top: 4px;
+}
+
+.puzzle-panel__actions {
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .puzzle-panel__actions {
+    flex-direction: row;
+  }
+}

@@ -1,0 +1,48 @@
+:root {
+  /* Keep these values aligned with the Material UI palette in theme.ts. */
+  --app-color-primary-dark: #543b2b;
+  --app-color-secondary: #94603e;
+  --app-color-secondary-light: #bd916f;
+  --app-color-paper: #fffaf4;
+  --app-color-paper-tint: #f6ecdf;
+  --app-color-paper-deep: #efdfce;
+  --app-color-text: #49372b;
+  --app-color-page: #f5f0e9;
+  --app-border-subtle: rgba(121, 86, 63, 0.14);
+  --app-border-medium: rgba(121, 86, 63, 0.16);
+  --app-border-strong: rgba(121, 86, 63, 0.2);
+  --app-shadow-soft: rgba(121, 86, 63, 0.08);
+  --app-shadow-medium: rgba(121, 86, 63, 0.14);
+  --app-brand-shadow: rgba(121, 86, 63, 0.2);
+  --app-shadow-selected: rgba(91, 58, 41, 0.2);
+  --app-action-selected: rgba(0, 0, 0, 0.08);
+  --app-overlay: rgba(43, 29, 20, 0.34);
+  --app-hover-wash: rgba(148, 96, 62, 0.18);
+  --app-hover-wash-strong: rgba(148, 96, 62, 0.26);
+  --app-menu-shadow: rgba(61, 38, 24, 0.22);
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--app-color-page);
+  background-image:
+    linear-gradient(rgba(245, 240, 233, 0.91), rgba(245, 240, 233, 0.91)),
+    url("/chess-theme-background.jpg");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}

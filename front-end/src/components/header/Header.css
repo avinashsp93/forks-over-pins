@@ -1,0 +1,123 @@
+.header__toolbar {
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 0;
+  padding-block: 0;
+}
+
+.header__brand-button {
+  min-width: 0;
+  margin-right: auto;
+  padding: 0;
+}
+
+.header__brand-image {
+  display: block;
+  width: 160px;
+  height: auto;
+}
+
+.header__nav {
+  position: relative;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.header__nav-trigger {
+  margin-block: -6px;
+  padding: 12px;
+  border-radius: 0;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.header__nav-trigger:hover,
+.header__nav-trigger--open {
+  color: var(--app-color-primary-dark);
+  background: linear-gradient(120deg, var(--app-color-paper) 0%, var(--app-color-paper-deep) 100%);
+}
+
+.header__account-trigger {
+  display: flex;
+  gap: 8px;
+}
+
+.header__avatar {
+  width: 28px;
+  height: 28px;
+  color: var(--app-color-primary-dark);
+  background-color: var(--app-color-secondary-light);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.header__menu-popper {
+  z-index: 1201;
+}
+
+.header__menu-surface {
+  min-width: 210px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(135deg, var(--app-color-paper) 0%, var(--app-color-paper-tint) 68%, var(--app-color-paper-deep) 100%);
+  box-shadow: 0 10px 24px var(--app-menu-shadow);
+}
+
+.header__menu-surface .MuiMenuList-root {
+  padding-block: 4px;
+}
+
+.header__menu-surface .MuiMenuItem-root {
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 0;
+}
+
+.header__menu-surface .MuiMenuItem-root:hover {
+  color: var(--app-color-primary-dark);
+  background: linear-gradient(
+    90deg,
+    var(--app-hover-wash),
+    rgba(245, 240, 233, 0.45)
+  );
+}
+
+.header__menu-surface .MuiMenuItem-root.Mui-selected {
+  color: var(--app-color-primary-dark);
+  background: linear-gradient(
+    90deg,
+    rgba(148, 96, 62, 0.2),
+    rgba(245, 240, 233, 0.58)
+  );
+}
+
+.header__menu-surface .MuiMenuItem-root.Mui-selected:hover {
+  background: linear-gradient(
+    90deg,
+    var(--app-hover-wash-strong),
+    rgba(245, 240, 233, 0.7)
+  );
+}
+
+.header__identity {
+  align-items: center;
+  padding: 8px 16px;
+  text-align: center;
+}
+
+.header__identity-title {
+  font-weight: 800;
+}
+
+@media (min-width: 600px) {
+  .header__brand-image {
+    width: 195px;
+  }
+
+  .header__nav {
+    column-gap: 24px;
+  }
+
+  .header__identity {
+    padding-block: 12px;
+  }
+}

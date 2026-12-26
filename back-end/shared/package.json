@@ -1,0 +1,20 @@
+{
+  "name": "@forks-over-pins/shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js",
+  "devDependencies": {
+    "typescript": "~6.0.2"
+  }
+}

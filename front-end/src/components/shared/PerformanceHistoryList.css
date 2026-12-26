@@ -1,0 +1,11 @@
+.performance-history-list {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.performance-history-list__entry--current,
+.performance-history-list__entry--current:hover {
+  background-color: var(--app-action-selected);
+  box-shadow: 0 0 0 4px var(--app-shadow-selected);
+}
