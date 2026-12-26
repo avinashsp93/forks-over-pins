@@ -4,6 +4,7 @@ import { PuzzlePanel } from "./components/PuzzlePanel/PuzzlePanel";
 import { TrainingLayout } from "./components/TrainingLayout";
 import { Box } from "@mui/material";
 import { useState } from "react";
+import { useAppNavigation } from "./hooks/useAppNavigation";
 import { usePuzzleEngine } from "./hooks/usePuzzleEngine";
 import { WhoGuardsWhom } from "./components/WhoGuardsWhom/WhoGuardsWhom";
 import { ArrangeWhatYouSaw } from "./components/ArrangeWhatYouSaw/ArrangeWhatYouSaw";
@@ -12,7 +13,7 @@ import type { ArrangeHistoryEntry, ReplicateHistoryEntry } from "./types/visionH
 import "./App.css";
 
 function App() {
-  const [activeView, setActiveView] = useState<'checkmates' | 'guarding' | 'arrange' | 'replicate'>('checkmates');
+  const { activeView, navigateToView } = useAppNavigation();
   const [arrangeHistory, setArrangeHistory] = useState<ArrangeHistoryEntry[]>([]);
   const [arrangeActiveHistoryId, setArrangeActiveHistoryId] = useState<string | null>(null);
   const [replicateHistory, setReplicateHistory] = useState<ReplicateHistoryEntry[]>([]);
@@ -51,10 +52,10 @@ function App() {
         activeSet={activeSet}
         onSelectSet={(set) => {
           selectSet(set);
-          setActiveView('checkmates');
+          navigateToView("checkmates");
         }}
         activeView={activeView}
-        onSelectView={setActiveView}
+        onSelectView={navigateToView}
       />
       <Box component="main" className="app-main">
         {activeView === 'guarding' ? (
