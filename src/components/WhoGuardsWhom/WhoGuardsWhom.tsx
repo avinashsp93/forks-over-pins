@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import { Chessboard } from "react-chessboard";
 import { TrainingLayout } from "../TrainingLayout";
+import "./WhoGuardsWhom.css";
 
 type PieceType = "queen" | "rook" | "bishop" | "knight";
 type Piece = {
@@ -317,7 +318,7 @@ export function WhoGuardsWhom() {
         />
       }
       boardFooter={
-        <Stack spacing={1}>
+        <Stack spacing={1} className="who-guards__board-footer">
           <Button
             variant="outlined"
             size="small"
@@ -330,7 +331,7 @@ export function WhoGuardsWhom() {
             <Typography
               variant="body2"
               color="text.secondary"
-              sx={{ minHeight: 24 }}
+              className="who-guards__move-history"
             >
               {moveHistory.length > 0 ? moveHistory.join("  ") : "No moves yet"}
             </Typography>
@@ -339,34 +340,13 @@ export function WhoGuardsWhom() {
       }
     >
       <Alert severity={feedbackSeverity}>{feedback}</Alert>
-      <Stack spacing={1}>
+      <Stack spacing={1} className="who-guards__questions">
         {pieces.map((guard) => (
-          <Box
-            key={guard.id}
-            sx={{
-              p: 1.25,
-              border: 1,
-              borderColor: "divider",
-              borderRadius: 1,
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "8rem 1fr" },
-              gap: 1,
-              alignItems: "center",
-            }}
-          >
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          <Box key={guard.id} className="who-guards__question">
+            <Typography variant="subtitle2" className="who-guards__piece-name">
               {guard.name} guards
             </Typography>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: {
-                  xs: "1fr 1fr",
-                  sm: "repeat(2, minmax(0, 1fr))",
-                },
-                gap: 0.25,
-              }}
-            >
+            <Box className="who-guards__targets">
               {pieces
                 .filter((target) => target.id !== guard.id)
                 .map((target) => {
@@ -398,16 +378,11 @@ export function WhoGuardsWhom() {
                         />
                       }
                       label={target.name}
-                      sx={{
-                        m: 0,
-                        px: 0.5,
-                        borderRadius: 1,
-                        bgcolor: correct
-                          ? "success.light"
-                          : incorrect
-                            ? "error.light"
-                            : "transparent",
-                      }}
+                      className={[
+                        "who-guards__target-option",
+                        correct ? "who-guards__target-option--correct" : "",
+                        incorrect ? "who-guards__target-option--incorrect" : "",
+                      ].filter(Boolean).join(" ")}
                     />
                   );
                 })}
