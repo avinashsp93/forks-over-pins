@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
-import mateIn1 from '../data/mate_in_1.json';
-import mateIn2 from '../data/mate_in_2.json';
-import mateIn3 from '../data/mate_in_3.json';
+import mateIn1 from '../data/mate-in-1.json';
+import mateIn2 from '../data/mate-in-2.json';
+import mateIn3 from '../data/mate-in-3.json';
 import type { MoveStatus, Puzzle, PuzzleSetKey, PuzzleSets, PerformanceEntry, PerformanceOutcome } from '../types/puzzle';
 
 const PUZZLE_SETS: PuzzleSets = {
