@@ -104,11 +104,9 @@ describe("ArrangeWhatYouSaw", () => {
     vi.useFakeTimers();
     render(<ArrangeTestHarness />);
 
-    fireEvent.change(
-      screen.getByRole("spinbutton", { name: /Preview duration/i }),
-      {
-        target: { value: "1" },
-      },
+    fireEvent.keyDown(
+      screen.getByRole("slider", { name: /Preview duration/i }),
+      { key: "Home" },
     );
     const board = screen.getByTestId("board-provider");
     const emptyPosition = board.getAttribute("data-position");
@@ -116,9 +114,7 @@ describe("ArrangeWhatYouSaw", () => {
     expect(board.getAttribute("data-allow-dragging")).toBe("false");
     expect(board.getAttribute("data-position")).not.toBe(emptyPosition);
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
+    await finishPreview();
     expect(board.getAttribute("data-allow-dragging")).toBe("true");
     expect(board.getAttribute("data-position")).toBe(emptyPosition);
     fireEvent.click(screen.getByRole("button", { name: "Submit position" }));
@@ -145,24 +141,20 @@ describe("ArrangeWhatYouSaw", () => {
       await vi.advanceTimersByTimeAsync(900);
     });
 
-    expect(screen.getByText("Memorize — 1s")).toBeInTheDocument();
+    expect(screen.getByText("Memorize — 2s")).toBeInTheDocument();
   });
 
   it("continues to the next position after perfect recall", async () => {
     vi.useFakeTimers();
     render(<ArrangeTestHarness />);
 
-    fireEvent.change(
-      screen.getByRole("spinbutton", { name: /Preview duration/i }),
-      {
-        target: { value: "1" },
-      },
+    fireEvent.keyDown(
+      screen.getByRole("slider", { name: /Preview duration/i }),
+      { key: "Home" },
     );
     fireEvent.click(screen.getByRole("button", { name: "Start game" }));
     const targetPosition = boardPosition(screen.getByTestId("board-provider"));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
+    await finishPreview();
     fireEvent.click(
       screen.getByRole("button", { name: "Place target position" }),
     );
@@ -180,7 +172,7 @@ describe("ArrangeWhatYouSaw", () => {
     ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Next position" }));
-    expect(screen.getByText("Memorize — 1s")).toBeInTheDocument();
+    expect(screen.getByText("Memorize — 2s")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "In progress — Exercise 2" }),
     ).toBeInTheDocument();
@@ -200,13 +192,11 @@ describe("ArrangeWhatYouSaw", () => {
       "false",
     );
     fireEvent.click(screen.getByRole("button", { name: "Try this again" }));
-    expect(screen.getByText("Memorize — 1s")).toBeInTheDocument();
+    expect(screen.getByText("Memorize — 2s")).toBeInTheDocument();
     expect(boardPosition(screen.getByTestId("board-provider"))).toBe(
       targetPosition,
     );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
+    await finishPreview();
     fireEvent.click(
       screen.getByRole("button", { name: "Place target position" }),
     );
@@ -234,21 +224,42 @@ describe("ArrangeWhatYouSaw", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("supports the full 2–32 piece and 2–60 second ranges", () => {
+    render(<ArrangeTestHarness />);
+
+    const pieceCountSlider = screen.getByRole("slider", {
+      name: "Number of pieces",
+    });
+    const durationSlider = screen.getByRole("slider", {
+      name: "Preview duration (seconds)",
+    });
+
+    expect(pieceCountSlider).toHaveAttribute("aria-valuemin", "2");
+    expect(pieceCountSlider).toHaveAttribute("aria-valuemax", "32");
+    expect(durationSlider).toHaveAttribute("aria-valuemin", "2");
+    expect(durationSlider).toHaveAttribute("aria-valuemax", "60");
+
+    fireEvent.keyDown(pieceCountSlider, { key: "End" });
+    expect(pieceCountSlider).toHaveAttribute("aria-valuenow", "32");
+    fireEvent.click(screen.getByRole("button", { name: "Start game" }));
+
+    const placement = (boardPosition(screen.getByTestId("board-provider")) ?? "")
+      .split(" ")[0];
+    expect((placement.match(/[prnbqk]/gi) ?? [])).toHaveLength(32);
+    expect(screen.getAllByTestId("draggable-spare-piece")).toHaveLength(32);
+  });
+
   it("shows a submitted position in history before offering replay", async () => {
     vi.useFakeTimers();
     render(<ArrangeTestHarness />);
 
-    fireEvent.change(
-      screen.getByRole("spinbutton", { name: /Preview duration/i }),
-      {
-        target: { value: "1" },
-      },
+    fireEvent.keyDown(
+      screen.getByRole("slider", { name: /Preview duration/i }),
+      { key: "Home" },
     );
     fireEvent.click(screen.getByRole("button", { name: "Start game" }));
     const targetPosition = boardPosition(screen.getByTestId("board-provider"));
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
+    await finishPreview();
     fireEvent.click(screen.getByRole("button", { name: "Submit position" }));
 
     const missedEntry = screen.getByRole("button", {
@@ -258,7 +269,7 @@ describe("ArrangeWhatYouSaw", () => {
     fireEvent.click(missedEntry);
 
     expect(screen.getByText("Previous attempt")).toBeInTheDocument();
-    expect(screen.queryByText("Memorize — 1s")).not.toBeInTheDocument();
+    expect(screen.queryByText("Memorize — 2s")).not.toBeInTheDocument();
     expect(boardPosition(screen.getByTestId("board-provider"))).toBe(
       "8/8/8/8/8/8/8/8 w - - 0 1",
     );
@@ -270,16 +281,14 @@ describe("ArrangeWhatYouSaw", () => {
       screen.getByRole("checkbox", { name: "Jump to next puzzle" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Try this again" }));
-    expect(screen.getByText("Memorize — 1s")).toBeInTheDocument();
+    expect(screen.getByText("Memorize — 2s")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "In progress — Exercise 1" }),
     ).toHaveAttribute("aria-current", "true");
     expect(boardPosition(screen.getByTestId("board-provider"))).toBe(
       targetPosition,
     );
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
+    await finishPreview();
     fireEvent.click(screen.getByRole("button", { name: "Submit position" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
@@ -292,6 +301,15 @@ describe("ArrangeWhatYouSaw", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+async function finishPreview() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+}
 
 function boardPosition(board: HTMLElement) {
   return board.getAttribute("data-position");

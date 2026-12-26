@@ -7,8 +7,8 @@ import {
   Button,
   Checkbox,
   FormControlLabel,
+  Slider,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
 import {
@@ -30,6 +30,7 @@ type PieceToken = { id: string; piece: string };
 type RevealFlight = {
   id: string;
   piece: string;
+  tokenId: string;
   square: string;
   left: number;
   top: number;
@@ -41,6 +42,10 @@ type RevealFlight = {
 
 const BOARD_ANIMATION_MS = 300;
 const REVEAL_FLIGHT_MS = 600;
+const MIN_PIECE_COUNT = 2;
+const MAX_PIECE_COUNT = 32;
+const MIN_PREVIEW_DURATION = 2;
+const MAX_PREVIEW_DURATION = 60;
 let nextArrangeHistoryId = 0;
 
 function positionToFen(position: Position) {
@@ -68,23 +73,28 @@ function positionToFen(position: Position) {
   return `${rows.join("/")} w - - 0 1`;
 }
 
-const UNIQUE_PIECES = [
+const PIECES_PER_SIDE = [
   "K",
   "Q",
   "R",
+  "R",
+  "B",
   "B",
   "N",
+  "N",
   "P",
-  "k",
-  "q",
-  "r",
-  "b",
-  "n",
-  "p",
+  "P",
+  "P",
+  "P",
+  "P",
+  "P",
+  "P",
+  "P",
 ];
+const PIECE_ORDER = PIECES_PER_SIDE.flatMap((piece) => [`w${piece}`, `b${piece}`]);
 
 function createRandomPosition(pieceCount: number) {
-  const shuffledPieces = [...UNIQUE_PIECES];
+  const shuffledPieces = PIECE_ORDER.map(fenPieceForBoardPiece);
   for (let index = shuffledPieces.length - 1; index > 0; index -= 1) {
     const randomIndex = Math.floor(Math.random() * (index + 1));
     [shuffledPieces[index], shuffledPieces[randomIndex]] = [
@@ -114,21 +124,6 @@ function createRandomPosition(pieceCount: number) {
   return position;
 }
 
-const PIECE_ORDER = [
-  "wK",
-  "wQ",
-  "wR",
-  "wB",
-  "wN",
-  "wP",
-  "bK",
-  "bQ",
-  "bR",
-  "bB",
-  "bN",
-  "bP",
-];
-
 function fenPieceForBoardPiece(piece: string) {
   const fenType = piece.slice(1);
   return piece.startsWith("w") ? fenType : fenType.toLowerCase();
@@ -140,8 +135,28 @@ function boardPieceForFenPiece(piece: string) {
     : `b${piece.toUpperCase()}`;
 }
 
-function createPiecePool(_position: Position): PieceToken[] {
-  return PIECE_ORDER.map((piece) => ({ id: piece, piece }));
+function createPiecePool(position: Position): PieceToken[] {
+  const targetPieces = Object.values(position).map(boardPieceForFenPiece);
+  const pieces = [...targetPieces];
+  const includedCounts = new Map<string, number>();
+  targetPieces.forEach((piece) => {
+    includedCounts.set(piece, (includedCounts.get(piece) ?? 0) + 1);
+  });
+  const minimumPoolSize = Math.max(12, targetPieces.length);
+
+  for (const piece of PIECE_ORDER) {
+    if (pieces.length >= minimumPoolSize) break;
+    const includedCount = includedCounts.get(piece) ?? 0;
+    const inventoryCount = PIECE_ORDER.filter(
+      (inventoryPiece) => inventoryPiece === piece,
+    ).length;
+    if (includedCount >= inventoryCount) continue;
+
+    pieces.push(piece);
+    includedCounts.set(piece, includedCount + 1);
+  }
+
+  return pieces.map((piece, index) => ({ id: `${piece}-${index}`, piece }));
 }
 
 function countMatchingSquares(target: Position, answer: Position) {
@@ -232,8 +247,14 @@ export function ArrangeWhatYouSaw({
 
   const startRound = useCallback(() => {
     clearRevealAnimation();
-    const safeDuration = Math.min(60, Math.max(1, duration));
-    const safePieceCount = Math.min(12, Math.max(1, pieceCount));
+    const safeDuration = Math.min(
+      MAX_PREVIEW_DURATION,
+      Math.max(MIN_PREVIEW_DURATION, duration),
+    );
+    const safePieceCount = Math.min(
+      MAX_PIECE_COUNT,
+      Math.max(MIN_PIECE_COUNT, pieceCount),
+    );
     const entry: ArrangeHistoryEntry = {
       id: `arrange-${++nextArrangeHistoryId}`,
       outcome: "in_progress",
@@ -246,7 +267,7 @@ export function ArrangeWhatYouSaw({
     setSecondsLeft(safeDuration);
     setTarget(entry.target);
     setAnswer({});
-    setPiecePool(createPiecePool({}));
+    setPiecePool(createPiecePool(entry.target));
     setScore(0);
     setAnswerRevealed(false);
     setIsHistoryReplay(false);
@@ -340,7 +361,7 @@ export function ArrangeWhatYouSaw({
     setPieceCount(entry.pieceCount);
     setSecondsLeft(entry.duration);
     setAnswer({});
-    setPiecePool(createPiecePool({}));
+    setPiecePool(createPiecePool(entry.target));
     setScore(0);
     setAnswerRevealed(false);
     setIsHistoryReplay(true);
@@ -390,25 +411,41 @@ export function ArrangeWhatYouSaw({
 
   const revealAnswer = () => {
     clearRevealAnimation();
-    const missingPieces = Object.entries(target).filter(
-      ([, piece]) => !Object.values(answer).includes(piece),
-    );
+    const answerPieceCounts = new Map<string, number>();
+    Object.values(answer).forEach((piece) => {
+      answerPieceCounts.set(piece, (answerPieceCounts.get(piece) ?? 0) + 1);
+    });
+    const missingPieces = Object.entries(target).filter(([, piece]) => {
+      const count = answerPieceCounts.get(piece) ?? 0;
+      if (count === 0) return true;
+      answerPieceCounts.set(piece, count - 1);
+      return false;
+    });
+    const usedTokenIds = new Set<string>();
     const flights = missingPieces.flatMap(([square, piece]) => {
       const boardPiece = boardPieceForFenPiece(piece);
-      const source = document.querySelector<HTMLElement>(
+      const source = Array.from(
+        document.querySelectorAll<HTMLElement>(
         `[data-piece-id="${boardPiece}"]`,
-      );
+        ),
+      ).find((element) => {
+        const tokenId = element.dataset.pieceTokenId;
+        return tokenId !== undefined && !usedTokenIds.has(tokenId);
+      });
       const destination = document.querySelector<HTMLElement>(
         `[data-square="${square}"]`,
       );
-      if (!source || !destination) return [];
+      const tokenId = source?.dataset.pieceTokenId;
+      if (!source || !destination || !tokenId) return [];
+      usedTokenIds.add(tokenId);
 
       const sourceRect = source.getBoundingClientRect();
       const destinationRect = destination.getBoundingClientRect();
       return [
         {
-          id: boardPiece,
+          id: `${boardPiece}-${square}`,
           piece: boardPiece,
+          tokenId,
           square,
           left: sourceRect.left,
           top: sourceRect.top,
@@ -460,6 +497,7 @@ export function ArrangeWhatYouSaw({
 
   const whitePool = piecePool.filter(({ piece }) => piece.startsWith("w"));
   const blackPool = piecePool.filter(({ piece }) => piece.startsWith("b"));
+  const hasLargeTrays = Math.max(whitePool.length, blackPool.length) > 6;
 
   const status =
     phase === "preview"
@@ -502,18 +540,31 @@ export function ArrangeWhatYouSaw({
             boardStyle: { boxShadow: "0 0 10px 1px #684832" },
           }}
         >
-          <Box className="arrange-training__board-layout arrange-training__board-layout--with-trays">
+          <Box
+            className={[
+              "arrange-training__board-layout",
+              "arrange-training__board-layout--with-trays",
+              hasLargeTrays
+                ? "arrange-training__board-layout--with-large-trays"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
             <Box className="arrange-training__tray arrange-training__tray--black">
               <Box className="arrange-training__tray-pieces">
                 {blackPool.map((token) => (
                   <Box
                     className={`arrange-training__spare-piece${
-                      revealFlights.some((flight) => flight.id === token.piece)
+                      revealFlights.some(
+                        (flight) => flight.tokenId === token.id,
+                      )
                         ? " arrange-training__spare-piece--hidden"
                         : ""
                     }`}
                     key={token.id}
                     data-piece-id={token.piece}
+                    data-piece-token-id={token.id}
                   >
                     <SparePiece pieceType={token.piece} />
                   </Box>
@@ -542,12 +593,15 @@ export function ArrangeWhatYouSaw({
                 {whitePool.map((token) => (
                   <Box
                     className={`arrange-training__spare-piece${
-                      revealFlights.some((flight) => flight.id === token.piece)
+                      revealFlights.some(
+                        (flight) => flight.tokenId === token.id,
+                      )
                         ? " arrange-training__spare-piece--hidden"
                         : ""
                     }`}
                     key={token.id}
                     data-piece-id={token.piece}
+                    data-piece-token-id={token.id}
                   >
                     <SparePiece pieceType={token.piece} />
                   </Box>
@@ -664,24 +718,58 @@ export function ArrangeWhatYouSaw({
         )}
 
       <Stack spacing={2}>
-        <TextField
-          type="number"
-          label="Number of pieces"
-          size="small"
-          value={pieceCount}
-          disabled={phase === "preview"}
-          onChange={(event) => setPieceCount(Number(event.target.value))}
-          slotProps={{ htmlInput: { min: 1, max: 12 } }}
-        />
-        <TextField
-          type="number"
-          label="Preview duration (seconds)"
-          size="small"
-          value={duration}
-          disabled={phase === "preview"}
-          onChange={(event) => setDuration(Number(event.target.value))}
-          slotProps={{ htmlInput: { min: 1, max: 60 } }}
-        />
+        <Stack spacing={0.25}>
+          <Typography
+            id="arrange-piece-count-label"
+            variant="caption"
+            color="text.secondary"
+          >
+            Number of pieces
+          </Typography>
+          <Slider
+            aria-labelledby="arrange-piece-count-label"
+            aria-valuetext={`${pieceCount} pieces`}
+            value={pieceCount}
+            min={MIN_PIECE_COUNT}
+            max={MAX_PIECE_COUNT}
+            step={1}
+            marks={[
+              { value: MIN_PIECE_COUNT },
+              { value: MAX_PIECE_COUNT },
+            ]}
+            valueLabelDisplay="on"
+            disabled={phase === "preview"}
+            onChange={(_, value) => {
+              setPieceCount(typeof value === "number" ? value : value[0]);
+            }}
+          />
+        </Stack>
+        <Stack spacing={0.25}>
+          <Typography
+            id="arrange-preview-duration-label"
+            variant="caption"
+            color="text.secondary"
+          >
+            Preview duration (seconds)
+          </Typography>
+          <Slider
+            aria-labelledby="arrange-preview-duration-label"
+            aria-valuetext={`${duration} seconds`}
+            value={duration}
+            min={MIN_PREVIEW_DURATION}
+            max={MAX_PREVIEW_DURATION}
+            step={1}
+            marks={[
+              { value: MIN_PREVIEW_DURATION },
+              { value: MAX_PREVIEW_DURATION },
+            ]}
+            valueLabelDisplay="on"
+            disabled={phase === "preview"}
+            onChange={(_, value) => {
+              setDuration(typeof value === "number" ? value : value[0]);
+            }}
+          />
+        </Stack>
       </Stack>
 
       <FormControlLabel

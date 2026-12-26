@@ -34,7 +34,7 @@ describe("Header account menu", () => {
     expect(screen.queryByRole("menuitem", { name: "Profile" })).not.toBeInTheDocument();
   });
 
-  it("uses the dark navbar logo and light page logo", () => {
+  it("uses only the dark navbar logo and keeps the app title as text", () => {
     render(
       <Header
         activeSet="mate_in_1"
@@ -50,10 +50,9 @@ describe("Header account menu", () => {
       ),
     ).toEqual([
       "/forks-over-pins-dark-mode.svg",
-      "/forks-over-pins-light-mode.svg",
     ]);
     expect(
-      screen.getByRole("heading", { name: "Forks Over Pins" }),
+      screen.queryByRole("heading", { name: "Forks Over Pins" }),
     ).toBeInTheDocument();
   });
 });

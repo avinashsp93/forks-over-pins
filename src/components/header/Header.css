@@ -100,20 +100,12 @@
 
 .header__identity {
   align-items: center;
-  gap: 2px;
-  padding: 16px;
+  padding: 8px 16px;
   text-align: center;
 }
 
 .header__identity-title {
   font-weight: 800;
-}
-
-.header__identity-logo {
-  display: block;
-  width: 240px;
-  max-width: 80vw;
-  height: auto;
 }
 
 @media (min-width: 600px) {
@@ -126,6 +118,6 @@
   }
 
   .header__identity {
-    padding-block: 24px;
+    padding-block: 12px;
   }
 }

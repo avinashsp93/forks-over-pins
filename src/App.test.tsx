@@ -106,8 +106,8 @@ describe("App", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Streak: 0")).toBeInTheDocument();
     expect(
-      screen.getByRole("spinbutton", { name: /Number of pieces/i }),
-    ).toHaveValue(12);
+      screen.getByRole("slider", { name: /Number of pieces/i }),
+    ).toHaveAttribute("aria-valuenow", "12");
     expect(screen.getByText("Black pieces")).toBeInTheDocument();
     expect(screen.getByText("White pieces")).toBeInTheDocument();
     expect(
@@ -147,13 +147,14 @@ describe("App", () => {
       screen.getByRole("menuitem", { name: "Arrange what you saw" }),
     );
 
-    fireEvent.change(
-      screen.getByRole("spinbutton", { name: /Preview duration/i }),
-      {
-        target: { value: "1" },
-      },
+    fireEvent.keyDown(
+      screen.getByRole("slider", { name: /Preview duration/i }),
+      { key: "Home" },
     );
     fireEvent.click(screen.getByRole("button", { name: "Show position" }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });

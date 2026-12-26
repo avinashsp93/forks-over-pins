@@ -1,8 +1,8 @@
 .arrange-training__board-layout {
-  --square-size: calc(min(560px, calc(100vw - 2rem)) / 8);
+  --square-size: calc(min(600px, calc(100vw - 2rem)) / 8);
   position: relative;
   width: 100%;
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
 }
 
@@ -10,9 +10,13 @@
   padding: calc(var(--square-size) + 1.25rem) 0;
 }
 
+.arrange-training__board-layout--with-large-trays {
+  padding: calc(var(--square-size) * 2 + 1.25rem) 0;
+}
+
 .arrange-training__board {
   width: 100%;
-  max-width: 560px;
+  max-width: 600px;
 }
 
 .arrange-training__tray {
@@ -41,6 +45,11 @@
   grid-template-columns: repeat(6, var(--square-size));
   justify-content: center;
   width: 100%;
+}
+
+.arrange-training__board-layout--with-large-trays
+  .arrange-training__tray-pieces {
+  grid-template-columns: repeat(8, var(--square-size));
 }
 
 .arrange-training__spare-piece {

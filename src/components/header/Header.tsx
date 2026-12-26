@@ -166,9 +166,7 @@ export function Header({
               aria-label="Account menu for Guest"
               aria-haspopup="menu"
               aria-expanded={openMenu === "account"}
-              onMouseEnter={(event) =>
-                showMenu("account", event.currentTarget)
-              }
+              onMouseEnter={(event) => showMenu("account", event.currentTarget)}
               onPointerDown={(event) => {
                 if (event.pointerType === "touch") {
                   showMenu("account", event.currentTarget);
@@ -264,24 +262,6 @@ export function Header({
           </Stack>
         </Toolbar>
       </AppBar>
-
-      <Stack className="header__identity">
-        <Typography
-          variant="h4"
-          component="h1"
-          className="header__identity-title"
-        >
-          <Box
-            component="img"
-            src="/forks-over-pins-light-mode.svg"
-            alt="Forks Over Pins"
-            className="header__identity-logo"
-          />
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Chess tactics and vision training
-        </Typography>
-      </Stack>
     </>
   );
 }
