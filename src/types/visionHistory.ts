@@ -4,6 +4,7 @@ export type ArrangeHistoryEntry = {
   id: string;
   outcome: VisionHistoryOutcome;
   target: Record<string, string>;
+  submittedAnswer?: Record<string, string>;
   duration: number;
   pieceCount: number;
 };

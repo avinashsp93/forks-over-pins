@@ -38,6 +38,8 @@ type DatasetPayload =
 type ExercisePlan = {
   initialFen: string;
   sequence: SequenceMove[];
+  startMode: StartMode;
+  moveCount: number;
   title?: string;
 };
 
@@ -164,6 +166,8 @@ async function buildExercisePlan(
   return {
     initialFen: record.fen,
     sequence,
+    startMode: mode,
+    moveCount,
     title: record.name
       ? `${record.eco ? `${record.eco} — ` : ""}${record.name}`
       : mode === "opening"
@@ -186,9 +190,16 @@ export function ReplicateMoves({
     ? {
         initialFen: initialHistoryEntry.initialFen,
         sequence: initialHistoryEntry.sequence,
+        startMode: initialHistoryEntry.startMode,
+        moveCount: initialHistoryEntry.moveCount,
         title: initialHistoryEntry.title,
       }
-    : { initialFen: START_FEN, sequence: [] };
+    : {
+        initialFen: START_FEN,
+        sequence: [],
+        startMode: "opening",
+        moveCount: 5,
+      };
   const [exercise, setExercise] = useState(() => initialExercise);
   const [phase, setPhase] = useState<Phase>("setup");
   const [startMode, setStartMode] = useState<StartMode>(
@@ -216,6 +227,9 @@ export function ReplicateMoves({
   const sequenceRunId = useRef(0);
   const datasetRequestId = useRef(0);
   const { initialFen, sequence } = exercise;
+  const settingsRef = useRef({ startMode, moveCount });
+  // Read edits only when entering setup so the prepared opening stays stable.
+  settingsRef.current = { startMode, moveCount };
 
   const playSequence = useCallback(
     async (fen: string, moves: SequenceMove[], speed = previewSpeed) => {
@@ -251,10 +265,11 @@ export function ReplicateMoves({
     if (phase !== "setup" || activeHistoryId) return;
 
     let cancelled = false;
-    const moveCountToLoad = clampMoveCount(moveCount);
+    const modeToLoad = settingsRef.current.startMode;
+    const moveCountToLoad = clampMoveCount(settingsRef.current.moveCount);
     setDatasetLoading(true);
     setDatasetError("");
-    void buildExercisePlan(startMode, moveCountToLoad)
+    void buildExercisePlan(modeToLoad, moveCountToLoad)
       .then((plan) => {
         if (cancelled) return;
         setExercise(plan);
@@ -277,7 +292,7 @@ export function ReplicateMoves({
     return () => {
       cancelled = true;
     };
-  }, [activeHistoryId, moveCount, phase, startMode]);
+  }, [activeHistoryId, phase]);
 
   useEffect(
     () => () => {
@@ -294,6 +309,8 @@ export function ReplicateMoves({
       setExercise({
         initialFen: entry.initialFen,
         sequence: entry.sequence,
+        startMode: entry.startMode,
+        moveCount: entry.moveCount,
         title: entry.title,
       });
       setStartMode(entry.startMode);
@@ -320,31 +337,51 @@ export function ReplicateMoves({
     [playSequence, setActiveHistoryId, setHistory],
   );
 
-  const startExercise = () => {
+  const startExercise = async () => {
     if (datasetLoading || sequence.length === 0) return;
     const safeMoveCount = clampMoveCount(moveCount);
     const safeSpeed = Math.min(2000, Math.max(300, previewSpeed));
+    const usePreparedExercise =
+      exercise.startMode === startMode &&
+      exercise.moveCount === safeMoveCount;
+    const requestId = ++datasetRequestId.current;
+    setDatasetLoading(true);
+    setDatasetError("");
 
-    const existingEntry = history.find((entry) => entry.id === activeHistoryId);
-    const entry = existingEntry ?? {
-      id: `replicate-${++nextReplicateHistoryId}`,
-      outcome: "in_progress" as const,
-      initialFen,
-      sequence,
-      startMode,
-      moveCount: safeMoveCount,
-      previewSpeed: safeSpeed,
-      title: exercise.title,
-    };
-    activateExercise({
-      ...entry,
-      initialFen,
-      sequence,
-      startMode,
-      moveCount: safeMoveCount,
-      previewSpeed: safeSpeed,
-      title: exercise.title,
-    });
+    try {
+      const plannedExercise = usePreparedExercise
+        ? exercise
+        : await buildExercisePlan(startMode, safeMoveCount);
+      if (requestId !== datasetRequestId.current) return;
+
+      const existingEntry = usePreparedExercise
+        ? history.find((entry) => entry.id === activeHistoryId)
+        : undefined;
+      activateExercise({
+        ...(existingEntry ?? {
+          id: `replicate-${++nextReplicateHistoryId}`,
+          outcome: "in_progress" as const,
+          ...plannedExercise,
+          previewSpeed: safeSpeed,
+          title: plannedExercise.title,
+        }),
+        ...plannedExercise,
+        startMode,
+        moveCount: safeMoveCount,
+        previewSpeed: safeSpeed,
+      });
+    } catch (error) {
+      if (requestId === datasetRequestId.current) {
+        setDatasetError(
+          error instanceof Error ? error.message : "Could not load exercise data.",
+        );
+        setFeedback("Could not load the exercise.");
+      }
+    } finally {
+      if (requestId === datasetRequestId.current) {
+        setDatasetLoading(false);
+      }
+    }
   };
 
   const resetToInitial = () => {
@@ -372,7 +409,12 @@ export function ReplicateMoves({
     setAnswerIndex(0);
     setPreviewIndex(-1);
     setFeedback("Choose a position and move count to begin.");
-    setExercise({ initialFen: START_FEN, sequence: [] });
+    setExercise({
+      initialFen: START_FEN,
+      sequence: [],
+      startMode,
+      moveCount: clampMoveCount(moveCount),
+    });
     setBoardFen(START_FEN);
     replayGame.current = new Chess(START_FEN);
     setPhase("setup");
@@ -528,8 +570,9 @@ export function ReplicateMoves({
         ? "success"
         : "info";
 
-  const markExerciseLoading = () => {
-    setDatasetLoading(true);
+  const invalidatePendingStart = () => {
+    datasetRequestId.current += 1;
+    setDatasetLoading(false);
     setDatasetError("");
   };
 
@@ -664,8 +707,7 @@ export function ReplicateMoves({
               onChange={(event) => {
                 const mode = event.target.value as StartMode;
                 setStartMode(mode);
-                setActiveHistoryId(null);
-                markExerciseLoading();
+                invalidatePendingStart();
               }}
               slotProps={{
                 select: {
@@ -683,7 +725,7 @@ export function ReplicateMoves({
               <MenuItem value="endgame">Endgame position</MenuItem>
             </TextField>
 
-            <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+            <Stack spacing={0.25} sx={{ minWidth: 0, mt: "-10px" }}>
               <Typography
                 id="replicate-move-count-label"
                 variant="caption"
@@ -730,8 +772,7 @@ export function ReplicateMoves({
                 onChange={(_, value) => {
                   const count = typeof value === "number" ? value : value[0];
                   setMoveCount(clampMoveCount(count));
-                  setActiveHistoryId(null);
-                  markExerciseLoading();
+                  invalidatePendingStart();
                 }}
               />
             </Stack>
@@ -751,7 +792,10 @@ export function ReplicateMoves({
               <MenuItem value={1500}>Slow</MenuItem>
             </TextField>
           </Box>
-          <Box sx={{ pt: 1 }}>
+          <Typography variant="caption" color="text.secondary">
+            Settings apply when you press Start; the current sequence stays unchanged while editing.
+          </Typography>
+          <Box sx={{ pt: 3 }}>
             <Button
               variant="contained"
               fullWidth

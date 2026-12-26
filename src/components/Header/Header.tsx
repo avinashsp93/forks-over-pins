@@ -1,8 +1,11 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import {
+  Avatar,
   AppBar,
+  Box,
   Button,
+  Divider,
   MenuItem,
   MenuList,
   Paper,
@@ -31,9 +34,11 @@ export function Header({
   onSelectView,
 }: HeaderProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const [openMenu, setOpenMenu] = useState<"puzzles" | "vision" | null>(null);
+  const [openMenu, setOpenMenu] = useState<
+    "puzzles" | "vision" | "account" | null
+  >(null);
   const [keyboardOpened, setKeyboardOpened] = useState(false);
-  const [menuOffset, setMenuOffset] = useState(4);
+  const [menuOffset, setMenuOffset] = useState(0);
   const closeTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelScheduledClose = () => {
@@ -44,7 +49,7 @@ export function Header({
   };
 
   const showMenu = (
-    menu: "puzzles" | "vision",
+    menu: "puzzles" | "vision" | "account",
     element: HTMLElement,
     fromKeyboard = false,
   ) => {
@@ -54,9 +59,7 @@ export function Header({
       ?.getBoundingClientRect().bottom;
     const triggerBottom = element.getBoundingClientRect().bottom;
     setMenuOffset(
-      headerBottom === undefined
-        ? 4
-        : Math.max(0, headerBottom - triggerBottom) + 4,
+      headerBottom === undefined ? 0 : headerBottom - triggerBottom,
     );
     setAnchorEl(element);
     setOpenMenu(menu);
@@ -77,7 +80,7 @@ export function Header({
 
   const handleTriggerKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
-    menu: "puzzles" | "vision",
+    menu: "puzzles" | "vision" | "account",
   ) => {
     if (
       event.key === "ArrowDown" ||
@@ -96,9 +99,11 @@ export function Header({
     }
   };
 
-  const triggerStyles = (menu: "puzzles" | "vision") => ({
+  const triggerStyles = (menu: "puzzles" | "vision" | "account") => ({
     borderRadius: 0,
     px: 1.5,
+    py: 1.5,
+    my: -0.75,
     transition: "background 160ms ease, color 160ms ease",
     ...(openMenu === menu
       ? {
@@ -144,13 +149,22 @@ export function Header({
   return (
     <>
       <AppBar position="static" component="header">
-        <Toolbar sx={{ gap: 1, flexWrap: "wrap" }}>
+        <Toolbar sx={{ gap: 1, flexWrap: "wrap", minHeight: 0, py: 0 }}>
           <Button
             color="inherit"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            sx={{ mr: "auto", fontSize: "1.15rem", fontWeight: 800 }}
+            sx={{ mr: "auto", minWidth: 0, p: 0 }}
           >
-            FORKS OVER PINS
+            <Box
+              component="img"
+              src="/forks-over-pins-dark-mode.svg"
+              alt="Forks Over Pins"
+              sx={{
+                display: "block",
+                width: { xs: 160, sm: 195 },
+                height: "auto",
+              }}
+            />
           </Button>
           <Stack
             direction="row"
@@ -188,6 +202,38 @@ export function Header({
               sx={triggerStyles("vision")}
             >
               Vision Training
+            </Button>
+            <Button
+              color="inherit"
+              aria-label="Account menu for Guest"
+              aria-haspopup="menu"
+              aria-expanded={openMenu === "account"}
+              onMouseEnter={(event) =>
+                showMenu("account", event.currentTarget)
+              }
+              onPointerDown={(event) => {
+                if (event.pointerType === "touch") {
+                  showMenu("account", event.currentTarget);
+                }
+              }}
+              onClick={(event) => showMenu("account", event.currentTarget)}
+              onKeyDown={(event) => handleTriggerKeyDown(event, "account")}
+              sx={{ ...triggerStyles("account"), display: "flex", gap: 1 }}
+            >
+              <Avatar
+                aria-hidden="true"
+                sx={{
+                  width: 28,
+                  height: 28,
+                  bgcolor: "secondary.light",
+                  color: "primary.dark",
+                  fontSize: 14,
+                  fontWeight: 700,
+                }}
+              >
+                G
+              </Avatar>
+              Guest
             </Button>
             <Popper
               open={openMenu !== null && anchorEl !== null}
@@ -256,6 +302,14 @@ export function Header({
                       </MenuItem>
                     </>
                   )}
+                  {openMenu === "account" && (
+                    <>
+                      <MenuItem onClick={closeMenu}>Profile</MenuItem>
+                      <MenuItem onClick={closeMenu}>Settings</MenuItem>
+                      <Divider component="li" />
+                      <MenuItem onClick={closeMenu}>Sign out</MenuItem>
+                    </>
+                  )}
                 </MenuList>
               </Paper>
             </Popper>
@@ -273,7 +327,17 @@ export function Header({
         }}
       >
         <Typography variant="h4" component="h1" sx={{ fontWeight: 800 }}>
-          Forks Over Pins
+          <Box
+            component="img"
+            src="/forks-over-pins-light-mode.svg"
+            alt="Forks Over Pins"
+            sx={{
+              display: "block",
+              width: 240,
+              maxWidth: "80vw",
+              height: "auto",
+            }}
+          />
         </Typography>
         <Typography variant="body1" color="text.secondary">
           Chess tactics and vision training

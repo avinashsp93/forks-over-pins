@@ -57,7 +57,12 @@ beforeEach(() => {
         ok: true,
         status: 200,
         json: async () =>
-          file.includes("replicate-openings") ? testDatasets : testDatasets,
+          file.includes("replicate-openings")
+            ? { entries: testDatasets.entries }
+            : {
+                middlegame: testDatasets.middlegame,
+                endgame: testDatasets.endgame,
+              },
       };
     }),
   );
@@ -166,7 +171,7 @@ describe("ReplicateMoves", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the ten-move sequence panel stable when changing the count", async () => {
+  it("keeps the prepared sequence stable while editing settings and applies them on Start", async () => {
     vi.useFakeTimers();
     render(<ReplicateTestHarness />);
     await act(async () => {
@@ -192,13 +197,31 @@ describe("ReplicateMoves", () => {
         screen.getByRole("group", { name: "Exercise settings" }),
       ).getByText("Number of moves"),
     ).toHaveStyle({ whiteSpace: "nowrap" });
+    const startingPosition = within(
+      screen.getByRole("group", { name: "Exercise settings" }),
+    ).getByRole("combobox", { name: "Starting position" });
+    fireEvent.mouseDown(startingPosition);
+    fireEvent.click(screen.getByRole("option", { name: "Endgame position" }));
+    expect(startingPosition).toHaveTextContent("Endgame");
+
     const moveCount = screen.getByRole("slider", { name: "Number of moves" });
+    const preparedMoves = Array.from(
+      notationHeading.parentElement!.querySelectorAll(".MuiChip-label"),
+      (chip) => chip.textContent,
+    );
     act(() => fireEvent.keyDown(moveCount, { key: "End" }));
 
     expect(moveCount).toHaveAttribute("aria-valuenow", "10");
     expect(screen.getByText("Ready!")).toBeInTheDocument();
     expect(screen.queryByText("Loading exercises")).not.toBeInTheDocument();
     expect(screen.queryByText("10 moves")).not.toBeInTheDocument();
+    expect(notationHeading).toHaveTextContent("Philidor Defense");
+    expect(
+      Array.from(
+        notationHeading.parentElement!.querySelectorAll(".MuiChip-label"),
+        (chip) => chip.textContent,
+      ),
+    ).toEqual(preparedMoves);
     const selectedCount = moveCount
       .closest(".MuiSlider-root")
       ?.querySelector(".MuiSlider-valueLabel");
@@ -209,13 +232,32 @@ describe("ReplicateMoves", () => {
       transform: "translateY(0) scale(1)",
     });
     expect(
-      screen.getByText("Loading…").closest("button")?.parentElement,
-    ).toHaveStyle({ paddingTop: "8px" });
-    expect(screen.getByText("Loading…").closest("button")).toHaveClass(
+      screen.getByText("Number of moves").parentElement,
+    ).toHaveStyle({ marginTop: "-10px" });
+    expect(
+      screen.getByRole("button", { name: "Start" }).parentElement,
+    ).toHaveStyle({ paddingTop: "24px" });
+    expect(screen.getByRole("button", { name: "Start" })).toHaveClass(
       "MuiButton-fullWidth",
     );
     expect(screen.getByTestId("replicate-sequence-panel")).toBe(panel);
     expect(panel).toHaveStyle({ height: "150px" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole("heading", { name: /Endgame position — Move sequence/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("replicate-move-chips")
+        .querySelectorAll(".MuiChip-label"),
+    ).toHaveLength(10);
   });
 
   it("starts a new exercise after a failed attempt when jump-to-next is enabled", async () => {
