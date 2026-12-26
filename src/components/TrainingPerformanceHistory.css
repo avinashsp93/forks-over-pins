@@ -1,0 +1,15 @@
+.performance-history__heading {
+  font-weight: 700;
+}
+
+.performance-history__entries {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.performance-history__entry--current,
+.performance-history__entry--current:hover {
+  background-color: var(--mui-palette-action-selected);
+  box-shadow: 0 0 0 4px rgba(91, 58, 41, 0.2);
+}
