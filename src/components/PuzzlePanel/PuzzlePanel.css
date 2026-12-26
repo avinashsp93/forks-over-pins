@@ -35,7 +35,7 @@
 
 .puzzle-panel__history-entry--current,
 .puzzle-panel__history-entry--current:hover {
-  background-color: var(--mui-palette-action-selected);
+  background-color: rgba(0, 0, 0, 0.08);
   box-shadow: 0 0 0 4px rgba(91, 58, 41, 0.2);
 }
 
