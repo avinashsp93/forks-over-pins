@@ -1,14 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-import { Alert, Box, Button, Checkbox, Chip, FormControl, FormControlLabel, InputLabel, MenuItem, Select, Stack, TextField, Typography } from '@mui/material';
-import { Chess } from 'chess.js';
-import { Chessboard } from 'react-chessboard';
-import { TrainingLayout } from '../TrainingLayout';
-import { TrainingPerformanceHistory } from '../TrainingPerformanceHistory';
-import type { ReplicateHistoryEntry, ReplicateSequenceMove } from '../../types/visionHistory';
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  FormControlLabel,
+  MenuItem,
+  Slider,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { Chess } from "chess.js";
+import { Chessboard } from "react-chessboard";
+import { TrainingLayout } from "../TrainingLayout";
+import { TrainingPerformanceHistory } from "../TrainingPerformanceHistory";
+import type {
+  ReplicateHistoryEntry,
+  ReplicateSequenceMove,
+} from "../../types/visionHistory";
 
-type StartMode = 'opening' | 'middlegame' | 'endgame';
-type Phase = 'setup' | 'preview' | 'recall' | 'success' | 'failed';
+type StartMode = "opening" | "middlegame" | "endgame";
+type Phase = "setup" | "preview" | "recall" | "success" | "failed";
 type SequenceMove = ReplicateSequenceMove;
 type DatasetEntry = {
   fen: string;
@@ -35,28 +50,39 @@ type ReplicateMovesProps = {
 
 let nextReplicateHistoryId = 0;
 const START_FEN = new Chess().fen();
+const MIN_MOVE_COUNT = 3;
+const MAX_MOVE_COUNT = 10;
 const datasetRequests = new Map<string, Promise<DatasetPayload>>();
+
+function clampMoveCount(count: number) {
+  return Math.min(MAX_MOVE_COUNT, Math.max(MIN_MOVE_COUNT, count));
+}
 
 function delay(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 function isDatasetEntry(value: unknown): value is DatasetEntry {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== "object" || value === null) return false;
   const entry = value as Record<string, unknown>;
   return (
-    typeof entry.fen === 'string' &&
+    typeof entry.fen === "string" &&
     Array.isArray(entry.moves) &&
     entry.moves.length >= 20 &&
-    entry.moves.every((move) => typeof move === 'string')
+    entry.moves.every((move) => typeof move === "string")
   );
 }
 
-function isDatasetPayload(value: unknown, fileName: string): value is DatasetPayload {
-  if (typeof value !== 'object' || value === null) return false;
+function isDatasetPayload(
+  value: unknown,
+  fileName: string,
+): value is DatasetPayload {
+  if (typeof value !== "object" || value === null) return false;
   const payload = value as Record<string, unknown>;
-  return fileName === 'replicate-openings.json'
-    ? Array.isArray(payload.entries) && payload.entries.length > 0 && payload.entries.every(isDatasetEntry)
+  return fileName === "replicate-openings.json"
+    ? Array.isArray(payload.entries) &&
+        payload.entries.length > 0 &&
+        payload.entries.every(isDatasetEntry)
     : Array.isArray(payload.middlegame) &&
         payload.middlegame.length > 0 &&
         payload.middlegame.every(isDatasetEntry) &&
@@ -66,30 +92,32 @@ function isDatasetPayload(value: unknown, fileName: string): value is DatasetPay
 }
 
 async function loadDataset(mode: StartMode): Promise<DatasetEntry[]> {
-  const fileName = mode === 'opening'
-    ? 'replicate-openings.json'
-    : 'replicate-positions.json';
+  const fileName =
+    mode === "opening" ? "replicate-openings.json" : "replicate-positions.json";
   let request = datasetRequests.get(fileName);
 
   if (!request) {
-    request = fetch(`${import.meta.env.BASE_URL}data/${fileName}`)
-      .then(async (response) => {
+    request = fetch(`${import.meta.env.BASE_URL}data/${fileName}`).then(
+      async (response) => {
         if (!response.ok) {
           throw new Error(`Could not load ${fileName} (${response.status}).`);
         }
         const payload: unknown = await response.json();
         if (!isDatasetPayload(payload, fileName)) {
-          throw new Error(`The ${fileName} data file is incomplete or invalid.`);
+          throw new Error(
+            `The ${fileName} data file is incomplete or invalid.`,
+          );
         }
         return payload;
-      });
+      },
+    );
     datasetRequests.set(fileName, request);
   }
 
   try {
     const payload = await request;
-    if ('entries' in payload) return payload.entries;
-    return mode === 'middlegame' ? payload.middlegame : payload.endgame;
+    if ("entries" in payload) return payload.entries;
+    return mode === "middlegame" ? payload.middlegame : payload.endgame;
   } catch (error) {
     if (datasetRequests.get(fileName) === request) {
       datasetRequests.delete(fileName);
@@ -103,9 +131,7 @@ async function buildExercisePlan(
   moveCount: number,
 ): Promise<ExercisePlan> {
   const records = (await loadDataset(mode)).filter((candidate) =>
-    candidate.moves
-      .slice(0, moveCount)
-      .every((move) => move.length === 4),
+    candidate.moves.slice(0, moveCount).every((move) => move.length === 4),
   );
   if (records.length === 0) {
     throw new Error(`No ${mode} lines are available for ${moveCount} moves.`);
@@ -139,12 +165,12 @@ async function buildExercisePlan(
     initialFen: record.fen,
     sequence,
     title: record.name
-      ? `${record.eco ? `${record.eco} — ` : ''}${record.name}`
-      : mode === 'opening'
-        ? 'Opening line'
-        : mode === 'middlegame'
-          ? 'Middlegame position'
-          : 'Endgame position',
+      ? `${record.eco ? `${record.eco} — ` : ""}${record.name}`
+      : mode === "opening"
+        ? "Opening line"
+        : mode === "middlegame"
+          ? "Middlegame position"
+          : "Endgame position",
   };
 }
 
@@ -163,64 +189,71 @@ export function ReplicateMoves({
         title: initialHistoryEntry.title,
       }
     : { initialFen: START_FEN, sequence: [] };
-  const [exercise, setExercise] = useState(() =>
-    initialExercise,
+  const [exercise, setExercise] = useState(() => initialExercise);
+  const [phase, setPhase] = useState<Phase>("setup");
+  const [startMode, setStartMode] = useState<StartMode>(
+    initialHistoryEntry?.startMode ?? "opening",
   );
-  const [phase, setPhase] = useState<Phase>('setup');
-  const [startMode, setStartMode] = useState<StartMode>(initialHistoryEntry?.startMode ?? 'opening');
-  const [moveCount, setMoveCount] = useState(initialHistoryEntry?.moveCount ?? 5);
-  const [previewSpeed, setPreviewSpeed] = useState(initialHistoryEntry?.previewSpeed ?? 800);
+  const [moveCount, setMoveCount] = useState(() =>
+    clampMoveCount(initialHistoryEntry?.moveCount ?? 5),
+  );
+  const [previewSpeed, setPreviewSpeed] = useState(
+    initialHistoryEntry?.previewSpeed ?? 800,
+  );
   const [boardFen, setBoardFen] = useState(exercise.initialFen);
   const [answerIndex, setAnswerIndex] = useState(0);
   const [previewIndex, setPreviewIndex] = useState(-1);
   const [streak, setStreak] = useState(0);
   const [autoAdvance, setAutoAdvance] = useState(false);
-  const [feedback, setFeedback] = useState('Choose a position and move count to begin.');
-  const [datasetLoading, setDatasetLoading] = useState(initialHistoryEntry === null);
-  const [datasetError, setDatasetError] = useState('');
+  const [feedback, setFeedback] = useState(
+    "Choose a position and move count to begin.",
+  );
+  const [datasetLoading, setDatasetLoading] = useState(
+    initialHistoryEntry === null,
+  );
+  const [datasetError, setDatasetError] = useState("");
   const replayGame = useRef(new Chess(exercise.initialFen));
   const sequenceRunId = useRef(0);
   const datasetRequestId = useRef(0);
   const { initialFen, sequence } = exercise;
 
-  const playSequence = useCallback(async (
-    fen: string,
-    moves: SequenceMove[],
-    speed = previewSpeed,
-  ) => {
-    const runId = ++sequenceRunId.current;
-    setBoardFen(fen);
-    replayGame.current = new Chess(fen);
+  const playSequence = useCallback(
+    async (fen: string, moves: SequenceMove[], speed = previewSpeed) => {
+      const runId = ++sequenceRunId.current;
+      setBoardFen(fen);
+      replayGame.current = new Chess(fen);
 
-    await delay(350);
-    if (runId !== sequenceRunId.current) return;
-    for (const [index, move] of moves.entries()) {
-      setPreviewIndex(index);
-      replayGame.current.move({
-        from: move.from,
-        to: move.to,
-        promotion: move.promotion,
-      });
-      setBoardFen(replayGame.current.fen());
-      await delay(speed);
+      await delay(350);
       if (runId !== sequenceRunId.current) return;
-    }
+      for (const [index, move] of moves.entries()) {
+        setPreviewIndex(index);
+        replayGame.current.move({
+          from: move.from,
+          to: move.to,
+          promotion: move.promotion,
+        });
+        setBoardFen(replayGame.current.fen());
+        await delay(speed);
+        if (runId !== sequenceRunId.current) return;
+      }
 
-    replayGame.current = new Chess(fen);
-    setBoardFen(fen);
-    setPreviewIndex(-1);
-    setAnswerIndex(0);
-    setFeedback('Repeat the moves exactly in the same order.');
-    setPhase('recall');
-  }, [previewSpeed]);
+      replayGame.current = new Chess(fen);
+      setBoardFen(fen);
+      setPreviewIndex(-1);
+      setAnswerIndex(0);
+      setFeedback("Repeat the moves exactly in the same order.");
+      setPhase("recall");
+    },
+    [previewSpeed],
+  );
 
   useEffect(() => {
-    if (phase !== 'setup' || activeHistoryId) return;
+    if (phase !== "setup" || activeHistoryId) return;
 
     let cancelled = false;
-    const moveCountToLoad = Math.min(20, Math.max(1, moveCount));
+    const moveCountToLoad = clampMoveCount(moveCount);
     setDatasetLoading(true);
-    setDatasetError('');
+    setDatasetError("");
     void buildExercisePlan(startMode, moveCountToLoad)
       .then((plan) => {
         if (cancelled) return;
@@ -231,7 +264,9 @@ export function ReplicateMoves({
       .catch((error: unknown) => {
         if (!cancelled) {
           setDatasetError(
-            error instanceof Error ? error.message : 'Could not load exercise data.',
+            error instanceof Error
+              ? error.message
+              : "Could not load exercise data.",
           );
         }
       })
@@ -251,46 +286,49 @@ export function ReplicateMoves({
     [],
   );
 
-  const activateExercise = useCallback((
-    entry: ReplicateHistoryEntry,
-  ) => {
-    datasetRequestId.current += 1;
-    setDatasetLoading(false);
-    setDatasetError('');
-    setExercise({
-      initialFen: entry.initialFen,
-      sequence: entry.sequence,
-      title: entry.title,
-    });
-    setStartMode(entry.startMode);
-    setMoveCount(entry.moveCount);
-    setPreviewSpeed(entry.previewSpeed);
-    setBoardFen(entry.initialFen);
-    setAnswerIndex(0);
-    setPreviewIndex(-1);
-    setFeedback(
-      `${entry.title ? `${entry.title}. ` : ''}Watch ${entry.sequence.length} moves carefully.`,
-    );
-    setPhase('preview');
-    setHistory((entries) => {
-      const index = entries.findIndex((item) => item.id === entry.id);
-      const inProgress = { ...entry, outcome: 'in_progress' as const };
-      if (index < 0) return [...entries, inProgress];
-      return entries.map((item) => item.id === entry.id ? inProgress : item);
-    });
-    setActiveHistoryId(entry.id);
-    void playSequence(entry.initialFen, entry.sequence, entry.previewSpeed);
-  }, [playSequence, setActiveHistoryId, setHistory]);
+  const activateExercise = useCallback(
+    (entry: ReplicateHistoryEntry) => {
+      datasetRequestId.current += 1;
+      setDatasetLoading(false);
+      setDatasetError("");
+      setExercise({
+        initialFen: entry.initialFen,
+        sequence: entry.sequence,
+        title: entry.title,
+      });
+      setStartMode(entry.startMode);
+      setMoveCount(clampMoveCount(entry.moveCount));
+      setPreviewSpeed(entry.previewSpeed);
+      setBoardFen(entry.initialFen);
+      setAnswerIndex(0);
+      setPreviewIndex(-1);
+      setFeedback(
+        `${entry.title ? `${entry.title}. ` : ""}Watch ${entry.sequence.length} moves carefully.`,
+      );
+      setPhase("preview");
+      setHistory((entries) => {
+        const index = entries.findIndex((item) => item.id === entry.id);
+        const inProgress = { ...entry, outcome: "in_progress" as const };
+        if (index < 0) return [...entries, inProgress];
+        return entries.map((item) =>
+          item.id === entry.id ? inProgress : item,
+        );
+      });
+      setActiveHistoryId(entry.id);
+      void playSequence(entry.initialFen, entry.sequence, entry.previewSpeed);
+    },
+    [playSequence, setActiveHistoryId, setHistory],
+  );
 
   const startExercise = () => {
     if (datasetLoading || sequence.length === 0) return;
-    const safeMoveCount = Math.min(20, Math.max(1, moveCount));
+    const safeMoveCount = clampMoveCount(moveCount);
     const safeSpeed = Math.min(2000, Math.max(300, previewSpeed));
 
     const existingEntry = history.find((entry) => entry.id === activeHistoryId);
     const entry = existingEntry ?? {
       id: `replicate-${++nextReplicateHistoryId}`,
-      outcome: 'in_progress' as const,
+      outcome: "in_progress" as const,
       initialFen,
       sequence,
       startMode,
@@ -315,13 +353,13 @@ export function ReplicateMoves({
     setBoardFen(initialFen);
     setAnswerIndex(0);
     setPreviewIndex(-1);
-    setFeedback('Repeat the moves exactly in the same order.');
-    setPhase('recall');
+    setFeedback("Repeat the moves exactly in the same order.");
+    setPhase("recall");
     if (activeHistoryId) {
       setHistory((entries) =>
         entries.map((entry) =>
           entry.id === activeHistoryId
-            ? { ...entry, outcome: 'in_progress' }
+            ? { ...entry, outcome: "in_progress" }
             : entry,
         ),
       );
@@ -333,26 +371,26 @@ export function ReplicateMoves({
     datasetRequestId.current += 1;
     setAnswerIndex(0);
     setPreviewIndex(-1);
-    setFeedback('Choose a position and move count to begin.');
+    setFeedback("Choose a position and move count to begin.");
     setExercise({ initialFen: START_FEN, sequence: [] });
     setBoardFen(START_FEN);
     replayGame.current = new Chess(START_FEN);
-    setPhase('setup');
+    setPhase("setup");
     setActiveHistoryId(null);
   };
 
   const startNextExercise = useCallback(async () => {
-    const safeMoveCount = Math.min(20, Math.max(1, moveCount));
+    const safeMoveCount = clampMoveCount(moveCount);
     const safeSpeed = Math.min(2000, Math.max(300, previewSpeed));
     const requestId = ++datasetRequestId.current;
     setDatasetLoading(true);
-    setDatasetError('');
+    setDatasetError("");
     try {
       const nextExercise = await buildExercisePlan(startMode, safeMoveCount);
       if (requestId !== datasetRequestId.current) return;
       activateExercise({
         id: `replicate-${++nextReplicateHistoryId}`,
-        outcome: 'in_progress',
+        outcome: "in_progress",
         initialFen: nextExercise.initialFen,
         sequence: nextExercise.sequence,
         startMode,
@@ -363,10 +401,12 @@ export function ReplicateMoves({
     } catch (error) {
       if (requestId === datasetRequestId.current) {
         setDatasetError(
-          error instanceof Error ? error.message : 'Could not load exercise data.',
+          error instanceof Error
+            ? error.message
+            : "Could not load exercise data.",
         );
-        setFeedback('Could not load the next exercise.');
-        setPhase('setup');
+        setFeedback("Could not load the next exercise.");
+        setPhase("setup");
         setActiveHistoryId(null);
       }
     } finally {
@@ -374,14 +414,20 @@ export function ReplicateMoves({
         setDatasetLoading(false);
       }
     }
-  }, [activateExercise, moveCount, previewSpeed, setActiveHistoryId, startMode]);
+  }, [
+    activateExercise,
+    moveCount,
+    previewSpeed,
+    setActiveHistoryId,
+    startMode,
+  ]);
 
   const replayHistoryEntry = (id: string) => {
     const entry = history.find((item) => item.id === id);
     if (entry) activateExercise(entry);
   };
 
-  const recordOutcome = (outcome: 'solved' | 'incorrect') => {
+  const recordOutcome = (outcome: "solved" | "incorrect") => {
     if (!activeHistoryId) return;
     setHistory((entries) =>
       entries.map((entry) =>
@@ -397,7 +443,7 @@ export function ReplicateMoves({
   }));
 
   useEffect(() => {
-    if (!autoAdvance || (phase !== 'success' && phase !== 'failed')) return;
+    if (!autoAdvance || (phase !== "success" && phase !== "failed")) return;
     const timer = window.setTimeout(startNextExercise, 900);
     return () => window.clearTimeout(timer);
   }, [autoAdvance, phase, startNextExercise]);
@@ -411,12 +457,12 @@ export function ReplicateMoves({
     sourceSquare: string;
     targetSquare: string | null;
   }) => {
-    if (phase !== 'recall' || !targetSquare) return false;
+    if (phase !== "recall" || !targetSquare) return false;
 
     const expected = sequence[answerIndex];
     if (!expected) return false;
 
-    const promotion = piece.pieceType.endsWith('Q') ? 'q' : undefined;
+    const promotion = piece.pieceType.endsWith("Q") ? "q" : undefined;
     const userMove = {
       from: sourceSquare,
       to: targetSquare,
@@ -425,12 +471,17 @@ export function ReplicateMoves({
 
     try {
       const result = replayGame.current.move(userMove);
-      if (!result || result.from !== expected.from || result.to !== expected.to || result.san.replace(/[+#]$/, '') !== expected.san.replace(/[+#]$/, '')) {
+      if (
+        !result ||
+        result.from !== expected.from ||
+        result.to !== expected.to ||
+        result.san.replace(/[+#]$/, "") !== expected.san.replace(/[+#]$/, "")
+      ) {
         replayGame.current.undo();
-        setFeedback('Incorrect move. Retry from the initial position.');
+        setFeedback("Incorrect move. Retry from the initial position.");
         setStreak(0);
-        setPhase('failed');
-        recordOutcome('incorrect');
+        setPhase("failed");
+        recordOutcome("incorrect");
         return false;
       }
 
@@ -439,46 +490,47 @@ export function ReplicateMoves({
       setAnswerIndex(nextIndex);
 
       if (nextIndex === sequence.length) {
-        setFeedback('Perfect — you replicated every move!');
+        setFeedback("Perfect — you replicated every move!");
         setStreak((current) => current + 1);
-        setPhase('success');
-        recordOutcome('solved');
+        setPhase("success");
+        recordOutcome("solved");
       } else {
-        setFeedback(`Correct. ${nextIndex} of ${sequence.length} moves completed.`);
+        setFeedback(
+          `Correct. ${nextIndex} of ${sequence.length} moves completed.`,
+        );
       }
       return true;
     } catch {
-      setFeedback('Illegal move. Try again.');
+      setFeedback("Illegal move. Try again.");
       setStreak(0);
-      setPhase('failed');
-      recordOutcome('incorrect');
+      setPhase("failed");
+      recordOutcome("incorrect");
       return false;
     }
   };
 
-  const status = phase === 'preview'
-    ? 'Watch the sequence'
-    : phase === 'recall'
-      ? `Move ${answerIndex + 1} of ${sequence.length}`
-      : phase === 'success'
-        ? 'Exercise complete'
-        : phase === 'failed'
-          ? 'Exercise ended'
-          : datasetLoading
-            ? 'Loading exercises'
-            : 'Ready';
-  const feedbackSeverity = datasetError || phase === 'failed'
-    ? 'error'
-    : phase === 'success'
-      ? 'success'
-      : 'info';
+  const status =
+    phase === "preview"
+      ? "Watch the sequence"
+      : phase === "recall"
+        ? `Move ${answerIndex + 1} of ${sequence.length}`
+        : phase === "success"
+          ? "Exercise complete"
+          : phase === "failed"
+            ? "Exercise ended"
+            : datasetLoading && sequence.length === 0
+              ? "Loading exercises"
+              : "Ready!";
+  const feedbackSeverity =
+    datasetError || phase === "failed"
+      ? "error"
+      : phase === "success"
+        ? "success"
+        : "info";
 
-  const clearPlannedExercise = () => {
-    setExercise({ initialFen: START_FEN, sequence: [] });
-    setBoardFen(START_FEN);
-    replayGame.current = new Chess(START_FEN);
+  const markExerciseLoading = () => {
     setDatasetLoading(true);
-    setDatasetError('');
+    setDatasetError("");
   };
 
   return (
@@ -492,10 +544,11 @@ export function ReplicateMoves({
           key={`${phase}-${initialFen}-${answerIndex}`}
           options={{
             position: boardFen,
-            boardOrientation: initialFen.split(' ')[1] === 'b' ? 'black' : 'white',
-            allowDragging: phase === 'recall',
+            boardOrientation:
+              initialFen.split(" ")[1] === "b" ? "black" : "white",
+            allowDragging: phase === "recall",
             onPieceDrop,
-            boardStyle: { boxShadow: '0 0 10px 1px #3a3a3a' },
+            boardStyle: { boxShadow: "0 0 10px 1px #684832" },
           }}
         />
       }
@@ -504,66 +557,191 @@ export function ReplicateMoves({
         {datasetError || feedback}
       </Alert>
 
-      {(phase === 'setup' || phase === 'preview') && sequence.length > 0 && (
-        <Box sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-            {exercise.title ? `${exercise.title} — ` : ''}Move sequence
+      {(phase === "setup" || phase === "preview") && (
+        <Box
+          data-testid="replicate-sequence-panel"
+          aria-busy={datasetLoading}
+          sx={{
+            boxSizing: "border-box",
+            height: 150,
+            p: 1,
+            border: 1,
+            borderColor: "divider",
+            borderRadius: 1,
+            overflow: "hidden",
+          }}
+        >
+          <Typography
+            variant="subtitle2"
+            sx={{
+              fontWeight: 700,
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
+              height: 36,
+              lineHeight: "18px",
+              overflow: "hidden",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {exercise.title ? `${exercise.title} — ` : ""}Move sequence
           </Typography>
-          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
-            {sequence.map((move, index) => (
-              <Chip
-                key={`${move.moveNumber}-${move.color}-${index}`}
-                size="small"
-                variant={phase === 'preview' && previewIndex === index ? 'filled' : 'outlined'}
-                color={phase === 'preview' && previewIndex === index ? 'secondary' : 'default'}
-                label={`${move.color === 'w' ? `${move.moveNumber}.` : `${move.moveNumber}...`} ${move.san}`}
-              />
-            ))}
+          <Stack
+            data-testid="replicate-move-chips"
+            direction="row"
+            sx={{
+              flexWrap: "wrap",
+              alignContent: "flex-start",
+              gap: 0.5,
+              mt: 0.5,
+              maxHeight: 92,
+              overflow: "hidden",
+            }}
+          >
+            {sequence.map((move, index) => {
+              const isPreviewingMove =
+                phase === "preview" && previewIndex === index;
+              return (
+                <Chip
+                  key={`${move.moveNumber}-${move.color}-${index}`}
+                  size="small"
+                  variant="filled"
+                  color={isPreviewingMove ? "secondary" : "default"}
+                  label={`${move.color === "w" ? `${move.moveNumber}.` : `${move.moveNumber}...`} ${move.san}`}
+                  sx={{
+                    minWidth: 0,
+                    maxWidth: "100%",
+                    height: 20,
+                    justifyContent: "flex-start",
+                    background: isPreviewingMove
+                      ? "linear-gradient(120deg, #94603e 0%, #bd916f 100%)"
+                      : move.color === "w"
+                        ? "linear-gradient(135deg, #fffaf4 0%, #f6ecdf 100%)"
+                        : "linear-gradient(135deg, #f2e7d9 0%, #e8d2bb 100%)",
+                    color: isPreviewingMove ? "#fffaf4" : "#49372b",
+                    border: "1px solid",
+                    borderColor: isPreviewingMove
+                      ? "rgba(111, 69, 44, 0.24)"
+                      : "rgba(121, 86, 63, 0.16)",
+                    boxShadow: isPreviewingMove
+                      ? "0 2px 8px rgba(121, 86, 63, 0.22)"
+                      : "0 1px 3px rgba(121, 86, 63, 0.08)",
+                    "& .MuiChip-label": {
+                      px: 0.75,
+                      fontWeight: 700,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    },
+                  }}
+                />
+              );
+            })}
           </Stack>
         </Box>
       )}
 
-      {phase === 'setup' && (
+      {phase === "setup" && (
         <>
-          <FormControl fullWidth size="small">
-            <InputLabel id="replicate-start-mode-label">Starting position</InputLabel>
-            <Select
-              labelId="replicate-start-mode-label"
-              value={startMode}
+          <Box
+            role="group"
+            aria-label="Exercise settings"
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "minmax(0, 1fr)",
+                lg: "minmax(0, 1fr) minmax(140px, 1.25fr) minmax(0, 1fr)",
+              },
+              gap: 1.5,
+              alignItems: "start",
+            }}
+          >
+            <TextField
+              select
+              fullWidth
+              size="small"
               label="Starting position"
+              value={startMode}
               onChange={(event) => {
                 const mode = event.target.value as StartMode;
                 setStartMode(mode);
                 setActiveHistoryId(null);
-                clearPlannedExercise();
+                markExerciseLoading();
+              }}
+              slotProps={{
+                select: {
+                  renderValue: (value) =>
+                    value === "opening"
+                      ? "Opening"
+                      : value === "middlegame"
+                        ? "Midgame"
+                        : "Endgame",
+                },
               }}
             >
               <MenuItem value="opening">Opening position</MenuItem>
               <MenuItem value="middlegame">Middlegame position</MenuItem>
               <MenuItem value="endgame">Endgame position</MenuItem>
-            </Select>
-          </FormControl>
+            </TextField>
 
-          <TextField
-            type="number"
-            label="Number of moves"
-            size="small"
-            value={moveCount}
-            onChange={(event) => {
-              const count = Number(event.target.value);
-              setMoveCount(count);
-              setActiveHistoryId(null);
-              clearPlannedExercise();
-            }}
-            slotProps={{ htmlInput: { min: 1, max: 20 } }}
-          />
+            <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+              <Typography
+                id="replicate-move-count-label"
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 400, whiteSpace: "nowrap" }}
+              >
+                Number of moves
+              </Typography>
+              <Slider
+                aria-labelledby="replicate-move-count-label"
+                aria-valuetext={`${moveCount} moves`}
+                value={moveCount}
+                min={MIN_MOVE_COUNT}
+                max={MAX_MOVE_COUNT}
+                step={1}
+                marks={[{ value: MIN_MOVE_COUNT }, { value: MAX_MOVE_COUNT }]}
+                valueLabelDisplay="on"
+                valueLabelFormat={(value) => String(value)}
+                sx={{
+                  mt: 0.75,
+                  mb: 3,
+                  "& .MuiSlider-valueLabel": {
+                    top: "calc(100% + 4px)",
+                    transform: "translateY(0) scale(0)",
+                    transformOrigin: "top center",
+                    background:
+                      "linear-gradient(120deg, #94603e 0%, #bd916f 100%)",
+                    color: "#fffaf4",
+                    borderRadius: 1,
+                    fontWeight: 700,
+                    boxShadow: "0 2px 8px rgba(121, 86, 63, 0.2)",
+                    "&:before": {
+                      top: 0,
+                      bottom: "auto",
+                      transform: "translate(-50%, -50%) rotate(45deg)",
+                      background:
+                        "linear-gradient(120deg, #94603e 0%, #bd916f 100%)",
+                    },
+                    "&.MuiSlider-valueLabelOpen": {
+                      transform: "translateY(0) scale(1)",
+                    },
+                  },
+                }}
+                onChange={(_, value) => {
+                  const count = typeof value === "number" ? value : value[0];
+                  setMoveCount(clampMoveCount(count));
+                  setActiveHistoryId(null);
+                  markExerciseLoading();
+                }}
+              />
+            </Stack>
 
-          <FormControl fullWidth size="small">
-            <InputLabel id="replicate-speed-label">Animation speed</InputLabel>
-            <Select
-              labelId="replicate-speed-label"
-              value={previewSpeed}
+            <TextField
+              select
+              fullWidth
+              size="small"
               label="Animation speed"
+              value={previewSpeed}
               onChange={(event) => {
                 setPreviewSpeed(Number(event.target.value));
               }}
@@ -571,40 +749,51 @@ export function ReplicateMoves({
               <MenuItem value={300}>Fast</MenuItem>
               <MenuItem value={800}>Normal</MenuItem>
               <MenuItem value={1500}>Slow</MenuItem>
-            </Select>
-          </FormControl>
-          <Button
-            variant="contained"
-            onClick={startExercise}
-            disabled={datasetLoading || sequence.length === 0}
-          >
-            {datasetLoading ? 'Loading…' : 'Start'}
-          </Button>
+            </TextField>
+          </Box>
+          <Box sx={{ pt: 1 }}>
+            <Button
+              variant="contained"
+              fullWidth
+              onClick={startExercise}
+              disabled={datasetLoading || sequence.length === 0}
+            >
+              {datasetLoading ? "Loading…" : "Start"}
+            </Button>
+          </Box>
         </>
       )}
 
-      {phase === 'preview' && (
-        <Button variant="outlined" disabled>Animation playing…</Button>
+      {phase === "preview" && (
+        <Button variant="outlined" disabled>
+          Animation playing…
+        </Button>
       )}
 
-      {phase === 'recall' && (
+      {phase === "recall" && (
         <>
           <Typography variant="body2" color="text.secondary">
             {answerIndex} of {sequence.length} moves completed
           </Typography>
-          <Button variant="outlined" onClick={resetToInitial}>Reset to initial position</Button>
+          <Button variant="outlined" onClick={resetToInitial}>
+            Reset to initial position
+          </Button>
         </>
       )}
 
-      {(phase === 'failed' || phase === 'success') && (
+      {(phase === "failed" || phase === "success") && (
         <>
-          {phase === 'failed' && (
+          {phase === "failed" && (
             <Alert severity="error">
-              Sequence: {sequence.map((move) => move.san).join('  ')}
+              Sequence: {sequence.map((move) => move.san).join("  ")}
             </Alert>
           )}
-          <Button variant="contained" onClick={resetToInitial}>Try again</Button>
-          <Button variant="outlined" onClick={prepareNewExercise}>New exercise</Button>
+          <Button variant="contained" onClick={resetToInitial}>
+            Try again
+          </Button>
+          <Button variant="outlined" onClick={prepareNewExercise}>
+            New exercise
+          </Button>
         </>
       )}
 

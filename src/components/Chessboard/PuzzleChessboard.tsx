@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import {
-  Box,
-  Button,
-  Paper,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Paper, Typography } from "@mui/material";
 import { Chess, type Square } from "chess.js";
-import { Chessboard, ChessboardProvider, defaultPieces } from "react-chessboard";
+import {
+  Chessboard,
+  ChessboardProvider,
+  defaultPieces,
+} from "react-chessboard";
 import type { MoveStatus } from "../../types/puzzle";
 import "./PuzzleChessboard.css";
 
@@ -40,11 +39,11 @@ type PendingPromotion = {
 };
 
 const STATUS_BORDER_COLOR: Record<MoveStatus, string> = {
-  idle: "#3a3a3a",
-  correct: "#3fae4f",
-  solved: "#3fae4f",
-  incorrect: "#d9534f",
-  illegal: "#d9534f",
+  idle: "#684832",
+  correct: "#357a52",
+  solved: "#357a52",
+  incorrect: "#b64b3e",
+  illegal: "#b64b3e",
 };
 
 export function PuzzleChessboard({
@@ -84,8 +83,10 @@ export function PuzzleChessboard({
       targetSquare: string | null;
     }) => {
       if (!targetSquare) return false;
-      const isWhitePromotion = piece.pieceType === "wP" && targetSquare[1] === "8";
-      const isBlackPromotion = piece.pieceType === "bP" && targetSquare[1] === "1";
+      const isWhitePromotion =
+        piece.pieceType === "wP" && targetSquare[1] === "8";
+      const isBlackPromotion =
+        piece.pieceType === "bP" && targetSquare[1] === "1";
       const isLegalPromotion =
         (isWhitePromotion || isBlackPromotion) &&
         new Chess(fen)
@@ -134,7 +135,9 @@ export function PuzzleChessboard({
               <Box className="puzzle-promotion-tray__pieces">
                 {PROMOTION_CHOICES.map(({ label, piece }) => {
                   const PieceIcon =
-                    defaultPieces[`${pendingPromotion.color}${piece.toUpperCase()}`];
+                    defaultPieces[
+                      `${pendingPromotion.color}${piece.toUpperCase()}`
+                    ];
                   return (
                     <Button
                       key={piece}

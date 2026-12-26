@@ -1,12 +1,26 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
-import { Chessboard } from 'react-chessboard';
-import { TrainingLayout } from '../TrainingLayout';
+import { useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  FormControlLabel,
+  Stack,
+  Typography,
+} from "@mui/material";
+import { Chessboard } from "react-chessboard";
+import { TrainingLayout } from "../TrainingLayout";
 
-type PieceType = 'queen' | 'rook' | 'bishop' | 'knight';
-type Piece = { id: string; name: string; symbol: string; type: PieceType; square: string };
+type PieceType = "queen" | "rook" | "bishop" | "knight";
+type Piece = {
+  id: string;
+  name: string;
+  symbol: string;
+  type: PieceType;
+  square: string;
+};
 
-const FILES = 'abcdefgh';
+const FILES = "abcdefgh";
 
 function squareToCoords(square: string) {
   return { file: FILES.indexOf(square[0]), rank: Number(square[1]) - 1 };
@@ -25,20 +39,42 @@ function randomItem<T>(items: T[]) {
 }
 
 function createRandomPieces(): Piece[] {
-  const squares = Array.from({ length: 64 }, (_, index) =>
-    `${FILES[index % 8]}${Math.floor(index / 8) + 1}`,
+  const squares = Array.from(
+    { length: 64 },
+    (_, index) => `${FILES[index % 8]}${Math.floor(index / 8) + 1}`,
   );
 
   for (let index = squares.length - 1; index > 0; index -= 1) {
     const randomIndex = Math.floor(Math.random() * (index + 1));
-    [squares[index], squares[randomIndex]] = [squares[randomIndex], squares[index]];
+    [squares[index], squares[randomIndex]] = [
+      squares[randomIndex],
+      squares[index],
+    ];
   }
 
   const types: Piece[] = [
-    { id: 'queen', name: 'Queen', symbol: 'Q', type: 'queen', square: squares[0] },
-    { id: 'rook', name: 'Rook', symbol: 'R', type: 'rook', square: squares[1] },
-    { id: 'bishop', name: 'Bishop', symbol: 'B', type: 'bishop', square: squares[2] },
-    { id: 'knight', name: 'Knight', symbol: 'N', type: 'knight', square: squares[3] },
+    {
+      id: "queen",
+      name: "Queen",
+      symbol: "Q",
+      type: "queen",
+      square: squares[0],
+    },
+    { id: "rook", name: "Rook", symbol: "R", type: "rook", square: squares[1] },
+    {
+      id: "bishop",
+      name: "Bishop",
+      symbol: "B",
+      type: "bishop",
+      square: squares[2],
+    },
+    {
+      id: "knight",
+      name: "Knight",
+      symbol: "N",
+      type: "knight",
+      square: squares[3],
+    },
   ];
 
   return types;
@@ -50,7 +86,7 @@ function piecesToFen(pieces: Piece[]) {
 
   for (let rank = 8; rank >= 1; rank -= 1) {
     let empty = 0;
-    let row = '';
+    let row = "";
     for (let file = 0; file < 8; file += 1) {
       const piece = position.get(`${FILES[file]}${rank}`);
       if (piece) {
@@ -65,7 +101,7 @@ function piecesToFen(pieces: Piece[]) {
     rows.push(row);
   }
 
-  return `${rows.join('/')} w - - 0 1`;
+  return `${rows.join("/")} w - - 0 1`;
 }
 
 function getGuardedIds(pieces: Piece[], guardId: string) {
@@ -84,22 +120,41 @@ function getGuardedIds(pieces: Piece[], guardId: string) {
     return false;
   };
 
-  if (guard.type === 'knight') {
-    for (const [df, dr] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) {
+  if (guard.type === "knight") {
+    for (const [df, dr] of [
+      [1, 2],
+      [2, 1],
+      [2, -1],
+      [1, -2],
+      [-1, -2],
+      [-2, -1],
+      [-2, 1],
+      [-1, 2],
+    ]) {
       addTarget(file + df, rank + dr);
     }
   }
 
-  if (guard.type === 'rook' || guard.type === 'queen') {
-    for (const [df, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  if (guard.type === "rook" || guard.type === "queen") {
+    for (const [df, dr] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
       for (let step = 1; step < 8; step += 1) {
         if (!addTarget(file + df * step, rank + dr * step)) break;
       }
     }
   }
 
-  if (guard.type === 'bishop' || guard.type === 'queen') {
-    for (const [df, dr] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+  if (guard.type === "bishop" || guard.type === "queen") {
+    for (const [df, dr] of [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ]) {
       for (let step = 1; step < 8; step += 1) {
         if (!addTarget(file + df * step, rank + dr * step)) break;
       }
@@ -116,8 +171,17 @@ function makeRandomMove(pieces: Piece[]) {
   for (const piece of pieces) {
     const { file, rank } = squareToCoords(piece.square);
 
-    if (piece.type === 'knight') {
-      for (const [df, dr] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) {
+    if (piece.type === "knight") {
+      for (const [df, dr] of [
+        [1, 2],
+        [2, 1],
+        [2, -1],
+        [1, -2],
+        [-1, -2],
+        [-2, -1],
+        [-2, 1],
+        [-1, 2],
+      ]) {
         if (inBounds(file + df, rank + dr)) {
           const to = coordsToSquare(file + df, rank + dr);
           if (!occupied.has(to)) moves.push({ piece, from: piece.square, to });
@@ -125,8 +189,10 @@ function makeRandomMove(pieces: Piece[]) {
       }
     } else {
       const directions: number[][] = [];
-      if (piece.type === 'rook' || piece.type === 'queen') directions.push([1, 0], [-1, 0], [0, 1], [0, -1]);
-      if (piece.type === 'bishop' || piece.type === 'queen') directions.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
+      if (piece.type === "rook" || piece.type === "queen")
+        directions.push([1, 0], [-1, 0], [0, 1], [0, -1]);
+      if (piece.type === "bishop" || piece.type === "queen")
+        directions.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
 
       for (const [df, dr] of directions) {
         for (let step = 1; step < 8; step += 1) {
@@ -146,13 +212,17 @@ function makeRandomMove(pieces: Piece[]) {
 
 export function WhoGuardsWhom() {
   const [pieces, setPieces] = useState<Piece[]>(() => createRandomPieces());
-  const [fixedBoardPosition, setFixedBoardPosition] = useState(() => piecesToFen(pieces));
+  const [fixedBoardPosition, setFixedBoardPosition] = useState(() =>
+    piecesToFen(pieces),
+  );
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [streak, setStreak] = useState(0);
   const [lastMove, setLastMove] = useState<string | null>(null);
   const [moveHistory, setMoveHistory] = useState<string[]>([]);
   const [showMoves, setShowMoves] = useState(true);
-  const [feedback, setFeedback] = useState('Identify every guard for every piece.');
+  const [feedback, setFeedback] = useState(
+    "Identify every guard for every piece.",
+  );
   const [gameOver, setGameOver] = useState(false);
 
   const toggleAnswer = (guardId: string, targetId: string) => {
@@ -173,8 +243,8 @@ export function WhoGuardsWhom() {
 
     let correct = true;
     for (const guard of pieces) {
-      const actual = getGuardedIds(pieces, guard.id).sort().join('|');
-      const selected = (answers[guard.id] ?? []).sort().join('|');
+      const actual = getGuardedIds(pieces, guard.id).sort().join("|");
+      const selected = (answers[guard.id] ?? []).sort().join("|");
       if (actual !== selected) {
         correct = false;
         break;
@@ -182,7 +252,7 @@ export function WhoGuardsWhom() {
     }
 
     if (!correct) {
-      setFeedback('That position changed the relationships. Round ended.');
+      setFeedback("That position changed the relationships. Round ended.");
       setGameOver(true);
       return;
     }
@@ -192,15 +262,17 @@ export function WhoGuardsWhom() {
 
     const move = makeRandomMove(pieces);
     if (!move) {
-      setFeedback('No legal move was available.');
+      setFeedback("No legal move was available.");
       setGameOver(true);
       return;
     }
 
     const notation = `${move.piece.symbol}${move.to}`;
-    setPieces((current) => current.map((piece) =>
-      piece.id === move.piece.id ? { ...piece, square: move.to } : piece,
-    ));
+    setPieces((current) =>
+      current.map((piece) =>
+        piece.id === move.piece.id ? { ...piece, square: move.to } : piece,
+      ),
+    );
     setAnswers({});
     setLastMove(notation);
     setMoveHistory((history) => [...history, notation]);
@@ -216,25 +288,31 @@ export function WhoGuardsWhom() {
     setLastMove(null);
     setMoveHistory([]);
     setShowMoves(true);
-    setFeedback('Identify every guard for every piece.');
+    setFeedback("Identify every guard for every piece.");
     setGameOver(false);
   };
 
-  const feedbackSeverity = gameOver ? 'error' : feedback.startsWith('Correct') ? 'success' : 'info';
+  const feedbackSeverity = gameOver
+    ? "error"
+    : feedback.startsWith("Correct")
+      ? "success"
+      : "info";
 
   return (
     <TrainingLayout
       title="Who’s Guarding Whom?"
       description="Identify every piece guarded by each piece, then visualize its next move."
       streak={streak}
-      status={lastMove ? `Last move: ${lastMove}` : 'Select every guarded piece'}
+      status={
+        lastMove ? `Last move: ${lastMove}` : "Select every guarded piece"
+      }
       board={
         <Chessboard
           options={{
             position: fixedBoardPosition,
-            boardOrientation: 'white',
+            boardOrientation: "white",
             allowDragging: false,
-            boardStyle: { boxShadow: '0 0 10px 1px #3a3a3a' },
+            boardStyle: { boxShadow: "0 0 10px 1px #684832" },
           }}
         />
       }
@@ -246,11 +324,15 @@ export function WhoGuardsWhom() {
             aria-expanded={showMoves}
             onClick={() => setShowMoves((current) => !current)}
           >
-            {showMoves ? 'Hide moves' : 'Show moves'}
+            {showMoves ? "Hide moves" : "Show moves"}
           </Button>
           {showMoves && (
-            <Typography variant="body2" color="text.secondary" sx={{ minHeight: 24 }}>
-              {moveHistory.length > 0 ? moveHistory.join('  ') : 'No moves yet'}
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ minHeight: 24 }}
+            >
+              {moveHistory.length > 0 ? moveHistory.join("  ") : "No moves yet"}
             </Typography>
           )}
         </Stack>
@@ -264,49 +346,77 @@ export function WhoGuardsWhom() {
             sx={{
               p: 1.25,
               border: 1,
-              borderColor: 'divider',
+              borderColor: "divider",
               borderRadius: 1,
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: '8rem 1fr' },
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "8rem 1fr" },
               gap: 1,
-              alignItems: 'center',
+              alignItems: "center",
             }}
           >
-            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{guard.name} guards</Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 0.25 }}>
-              {pieces.filter((target) => target.id !== guard.id).map((target) => {
-                const selected = (answers[guard.id] ?? []).includes(target.id);
-                const actual = getGuardedIds(pieces, guard.id).includes(target.id);
-                const correct = gameOver && selected && actual;
-                const incorrect = gameOver && (selected || actual) && !correct;
-                return (
-                  <FormControlLabel
-                    key={target.id}
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={selected}
-                        disabled={gameOver}
-                        onChange={() => toggleAnswer(guard.id, target.id)}
-                        color={correct ? 'success' : incorrect ? 'error' : 'primary'}
-                      />
-                    }
-                    label={target.name}
-                    sx={{
-                      m: 0,
-                      px: 0.5,
-                      borderRadius: 1,
-                      bgcolor: correct ? 'success.light' : incorrect ? 'error.light' : 'transparent',
-                    }}
-                  />
-                );
-              })}
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+              {guard.name} guards
+            </Typography>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr 1fr",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                },
+                gap: 0.25,
+              }}
+            >
+              {pieces
+                .filter((target) => target.id !== guard.id)
+                .map((target) => {
+                  const selected = (answers[guard.id] ?? []).includes(
+                    target.id,
+                  );
+                  const actual = getGuardedIds(pieces, guard.id).includes(
+                    target.id,
+                  );
+                  const correct = gameOver && selected && actual;
+                  const incorrect =
+                    gameOver && (selected || actual) && !correct;
+                  return (
+                    <FormControlLabel
+                      key={target.id}
+                      control={
+                        <Checkbox
+                          size="small"
+                          checked={selected}
+                          disabled={gameOver}
+                          onChange={() => toggleAnswer(guard.id, target.id)}
+                          color={
+                            correct
+                              ? "success"
+                              : incorrect
+                                ? "error"
+                                : "primary"
+                          }
+                        />
+                      }
+                      label={target.name}
+                      sx={{
+                        m: 0,
+                        px: 0.5,
+                        borderRadius: 1,
+                        bgcolor: correct
+                          ? "success.light"
+                          : incorrect
+                            ? "error.light"
+                            : "transparent",
+                      }}
+                    />
+                  );
+                })}
             </Box>
           </Box>
         ))}
       </Stack>
       <Button variant="contained" onClick={gameOver ? reset : submitAnswers}>
-        {gameOver ? 'Start again' : 'Submit answer'}
+        {gameOver ? "Start again" : "Submit answer"}
       </Button>
     </TrainingLayout>
   );
