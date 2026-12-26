@@ -1,32 +1,47 @@
-# React + TypeScript + Vite
+# Forks Over Pins
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Forks Over Pins is a responsive chess tactics and visual-training application built with React, TypeScript, Vite, and Material UI.
 
-Currently, two official plugins are available:
+## Training modules
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Checkmate training:** Practice mate-in-1, mate-in-2, and mate-in-3 puzzles with move validation, scripted opponent replies, retry/progression controls, optional shuffle/auto-advance, and per-set history.
+- **Who’s Guarding Whom?:** Identify which pieces attack one another, accounting for blockers, then practice with a changing board position.
+- **Arrange What You Saw:** Memorize a chess position and reconstruct it from a piece tray, with scoring, reveal feedback, replay, and history.
+- **Replicate Moves:** Watch a move sequence from an opening, middlegame, or endgame position, then reproduce it.
 
-## React Compiler
+## Current development setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The application currently runs as a Vite frontend:
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Other scripts:
+
+```bash
+npm run build
+npm run lint
+npm test
+```
+
+## Project structure
+
+The current frontend source is organized by feature and responsibility:
+
+- `src/features/checkmates/` — checkmate training feature.
+- `src/features/vision/` — vision-training feature and its modules.
+- `src/components/shared/` — reusable UI components.
+- `src/components/header/`, `chessboard/`, and `puzzle-panel/` — shared application components.
+- `src/hooks/` — reusable React hooks.
+- `src/navigation/` — URL-to-view mapping.
+- `src/types/` — application data types.
+- `src/data/` — active checkmate puzzle datasets.
+- `public/data/` — on-demand Replicate Moves datasets.
+
+See [Requirements](REQUIREMENTS.md), [Project Plan](PLAN.md), and [Asset Architecture](docs/ASSET-ARCHITECTURE.md) for more detail.
+
+## Quality checks
+
+Vitest and React Testing Library provide component and interaction tests. Oxlint is configured for linting, and the production build runs TypeScript project checks followed by Vite.
