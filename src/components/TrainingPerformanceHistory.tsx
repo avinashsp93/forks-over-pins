@@ -34,7 +34,7 @@ export function TrainingPerformanceHistory({
             onSelect={onSelect}
           />
         ) : (
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" className="performance-history__empty">
             No attempts yet.
           </Typography>
         )}
