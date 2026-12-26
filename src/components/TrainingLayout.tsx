@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
 import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
-
-const trainingSurface = {
-  background: "linear-gradient(135deg, #fffaf4 0%, #f6ecdf 68%, #efdfce 100%)",
-  borderColor: "rgba(121, 86, 63, 0.18)",
-  boxShadow: "0 10px 28px rgba(121, 86, 63, 0.14)",
-};
+import "./TrainingLayout.css";
 
 type TrainingLayoutProps = {
   title: string;
@@ -27,59 +22,39 @@ export function TrainingLayout({
   children,
 }: TrainingLayoutProps) {
   return (
-    <Box
-      component="section"
-      sx={{
-        display: "grid",
-        gridTemplateColumns: {
-          xs: "minmax(0, 1fr)",
-          md: "minmax(0, 1.2fr) minmax(320px, 0.8fr)",
-        },
-        gap: 3,
-        width: "100%",
-        maxWidth: 1200,
-        mx: "auto",
-        alignItems: "start",
-      }}
-    >
-      <Paper
-        elevation={0}
-        sx={{ minWidth: 0, p: { xs: 1.5, sm: 2 }, ...trainingSurface }}
-      >
+    <Box component="section" className="training-layout">
+      <Paper elevation={0} className="training-layout__surface training-layout__board">
         <Stack spacing={2}>
-          <Stack
-            direction="row"
-            sx={{
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 1,
-              flexWrap: "wrap",
-            }}
-          >
+          <Stack direction="row" className="training-layout__board-meta">
             <Chip label={`Streak: ${streak}`} color="primary" />
             <Typography
               variant="body2"
               color="text.secondary"
-              sx={{ fontWeight: 600 }}
+              className="training-layout__status"
             >
               {status}
             </Typography>
           </Stack>
-          <Box sx={{ width: "100%", maxWidth: 560, mx: "auto" }}>{board}</Box>
+          <Box className="training-layout__board-content">{board}</Box>
           {boardFooter}
         </Stack>
       </Paper>
 
-      <Paper
-        elevation={0}
-        sx={{ minWidth: 0, p: { xs: 2, sm: 3 }, ...trainingSurface }}
-      >
+      <Paper elevation={0} className="training-layout__surface training-layout__details">
         <Stack spacing={2}>
           <Box>
-            <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
+            <Typography
+              variant="h5"
+              component="h1"
+              className="training-layout__title"
+            >
               {title}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              className="training-layout__description"
+            >
               {description}
             </Typography>
           </Box>
