@@ -1,4 +1,5 @@
 import cors from "cors";
+import type { ApiErrorResponse } from "@forks-over-pins/shared";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
@@ -37,12 +38,14 @@ app.use(express.json({ limit: "10kb" }));
 app.use("/api/health", healthRouter);
 
 app.use((_request, response) => {
-  response.status(404).json({
+  const body: ApiErrorResponse = {
     error: {
       code: "NOT_FOUND",
       message: "The requested API route was not found.",
     },
-  });
+  };
+
+  response.status(404).json(body);
 });
 
 app.use(errorHandler);
