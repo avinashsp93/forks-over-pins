@@ -51,7 +51,7 @@ The API reads optional settings from `apps/api/.env`. Copy `apps/api/.env.exampl
 - `scripts/` — repository-wide developer utilities.
 - `docs/` — architecture decisions and project documentation.
 
-See [Requirements](REQUIREMENTS.md), [Project Plan](PLAN.md), [Code Organization](docs/CODE-ORGANIZATION.md), and [Asset Architecture](docs/ASSET-ARCHITECTURE.md).
+See [Requirements](REQUIREMENTS.md), [Project Plan](PLAN.md), [Code Organization](docs/CODE-ORGANIZATION.md), [API Architecture](docs/API-ARCHITECTURE.md), and [Asset Architecture](docs/ASSET-ARCHITECTURE.md).
 
 ## API security scope
 
