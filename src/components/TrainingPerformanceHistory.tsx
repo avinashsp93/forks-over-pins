@@ -68,7 +68,7 @@ export function TrainingPerformanceHistory({
                       isCurrent
                         ? {
                             bgcolor: "action.selected",
-                            boxShadow: "0 0 0 4px rgba(44, 62, 80, 0.18)",
+                            boxShadow: "0 0 0 4px rgba(91, 58, 41, 0.2)",
                             "&:hover": { bgcolor: "action.selected" },
                           }
                         : undefined

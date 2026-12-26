@@ -20,7 +20,7 @@
   left: 0;
   z-index: 2;
   width: 100%;
-  color: #2c3e50;
+  color: #4b3325;
   text-align: center;
 }
 
@@ -45,8 +45,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(44, 62, 80, 0.12);
-  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(91, 58, 41, 0.16);
+  background: rgba(255, 250, 244, 0.86);
 }
 
 .arrange-training__spare-piece > div,
