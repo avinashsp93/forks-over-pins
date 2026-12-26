@@ -22,6 +22,10 @@
   font-family: monospace;
 }
 
+.puzzle-panel__history-empty {
+  margin-top: 4px;
+}
+
 .puzzle-panel__actions {
   flex-direction: column;
   gap: 8px;
