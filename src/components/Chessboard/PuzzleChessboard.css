@@ -45,3 +45,12 @@
   width: 100%;
   height: 100%;
 }
+
+.puzzle-promotion-tray__title {
+  font-weight: 700;
+  text-align: center;
+}
+
+.puzzle-promotion-tray__cancel {
+  align-self: center;
+}
