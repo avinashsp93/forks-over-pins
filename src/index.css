@@ -13,6 +13,7 @@
   --app-border-strong: rgba(121, 86, 63, 0.2);
   --app-shadow-soft: rgba(121, 86, 63, 0.08);
   --app-shadow-medium: rgba(121, 86, 63, 0.14);
+  --app-brand-shadow: rgba(121, 86, 63, 0.2);
   --app-shadow-selected: rgba(91, 58, 41, 0.2);
   --app-action-selected: rgba(0, 0, 0, 0.08);
   --app-overlay: rgba(43, 29, 20, 0.34);
