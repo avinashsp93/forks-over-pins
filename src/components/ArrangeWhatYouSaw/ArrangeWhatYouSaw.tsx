@@ -507,22 +507,22 @@ export function ArrangeWhatYouSaw({
               <Box className="arrange-training__tray-pieces">
                 {blackPool.map((token) => (
                   <Box
-                    className="arrange-training__spare-piece"
+                    className={`arrange-training__spare-piece${
+                      revealFlights.some((flight) => flight.id === token.piece)
+                        ? " arrange-training__spare-piece--hidden"
+                        : ""
+                    }`}
                     key={token.id}
                     data-piece-id={token.piece}
-                    style={{
-                      opacity: revealFlights.some(
-                        (flight) => flight.id === token.piece,
-                      )
-                        ? 0
-                        : 1,
-                    }}
                   >
                     <SparePiece pieceType={token.piece} />
                   </Box>
                 ))}
               </Box>
-              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+              <Typography
+                className="arrange-training__tray-label"
+                variant="caption"
+              >
                 Black pieces
               </Typography>
             </Box>
@@ -532,22 +532,22 @@ export function ArrangeWhatYouSaw({
             </Box>
 
             <Box className="arrange-training__tray arrange-training__tray--white">
-              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+              <Typography
+                className="arrange-training__tray-label"
+                variant="caption"
+              >
                 White pieces
               </Typography>
               <Box className="arrange-training__tray-pieces">
                 {whitePool.map((token) => (
                   <Box
-                    className="arrange-training__spare-piece"
+                    className={`arrange-training__spare-piece${
+                      revealFlights.some((flight) => flight.id === token.piece)
+                        ? " arrange-training__spare-piece--hidden"
+                        : ""
+                    }`}
                     key={token.id}
                     data-piece-id={token.piece}
-                    style={{
-                      opacity: revealFlights.some(
-                        (flight) => flight.id === token.piece,
-                      )
-                        ? 0
-                        : 1,
-                    }}
                   >
                     <SparePiece pieceType={token.piece} />
                   </Box>
