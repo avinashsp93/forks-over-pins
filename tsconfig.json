@@ -1,7 +1,0 @@
-{
-  "files": [],
-  "references": [
-    { "path": "./front-end/tsconfig.app.json" },
-    { "path": "./front-end/tsconfig.node.json" }
-  ]
-}
