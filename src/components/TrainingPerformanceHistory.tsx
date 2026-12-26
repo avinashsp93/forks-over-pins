@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import type { VisionHistoryItem } from "../types/visionHistory";
+import "./TrainingPerformanceHistory.css";
 
 type TrainingPerformanceHistoryProps = {
   entries: VisionHistoryItem[];
@@ -31,11 +32,11 @@ export function TrainingPerformanceHistory({
         <Typography
           variant="overline"
           color="text.secondary"
-          sx={{ fontWeight: 700 }}
+          className="performance-history__heading"
         >
           Performance history
         </Typography>
-        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mt: 0.5 }}>
+        <Stack direction="row" className="performance-history__entries">
           {entries.length > 0 ? (
             entries.map((entry) => {
               const label =
@@ -64,14 +65,10 @@ export function TrainingPerformanceHistory({
                     aria-label={label}
                     aria-current={isCurrent ? "true" : undefined}
                     onClick={() => onSelect(entry.id)}
-                    sx={
+                    className={
                       isCurrent
-                        ? {
-                            bgcolor: "action.selected",
-                            boxShadow: "0 0 0 4px rgba(91, 58, 41, 0.2)",
-                            "&:hover": { bgcolor: "action.selected" },
-                          }
-                        : undefined
+                        ? "performance-history__entry performance-history__entry--current"
+                        : "performance-history__entry"
                     }
                   >
                     <Icon fontSize="small" />
