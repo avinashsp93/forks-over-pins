@@ -24,7 +24,6 @@ app.use(
     credentials: false,
   }),
 );
-app.use(express.json({ limit: "10kb" }));
 app.use(
   "/api",
   rateLimit({
@@ -34,6 +33,7 @@ app.use(
     legacyHeaders: false,
   }),
 );
+app.use(express.json({ limit: "10kb" }));
 app.use("/api/health", healthRouter);
 
 app.use((_request, response) => {
