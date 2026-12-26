@@ -170,10 +170,14 @@ export function ArrangeWhatYouSaw({
     history.find((entry) => entry.id === activeHistoryId) ?? null;
   const [phase, setPhase] = useState<Phase>("setup");
   const [duration, setDuration] = useState(initialHistoryEntry?.duration ?? 5);
-  const [pieceCount, setPieceCount] = useState(initialHistoryEntry?.pieceCount ?? 12);
-  const [secondsLeft, setSecondsLeft] = useState(initialHistoryEntry?.duration ?? 5);
-  const [target, setTarget] = useState<Position>(() =>
-    initialHistoryEntry?.target ?? createRandomPosition(12),
+  const [pieceCount, setPieceCount] = useState(
+    initialHistoryEntry?.pieceCount ?? 12,
+  );
+  const [secondsLeft, setSecondsLeft] = useState(
+    initialHistoryEntry?.duration ?? 5,
+  );
+  const [target, setTarget] = useState<Position>(
+    () => initialHistoryEntry?.target ?? createRandomPosition(12),
   );
   const [answer, setAnswer] = useState<Position>({});
   const [piecePool, setPiecePool] = useState<PieceToken[]>(() =>
@@ -253,7 +257,13 @@ export function ArrangeWhatYouSaw({
     setPhase("preview");
     setHistory((entries) => [...entries, entry]);
     setActiveHistoryId(entry.id);
-  }, [clearRevealAnimation, duration, pieceCount, setActiveHistoryId, setHistory]);
+  }, [
+    clearRevealAnimation,
+    duration,
+    pieceCount,
+    setActiveHistoryId,
+    setHistory,
+  ]);
 
   useEffect(() => {
     if (!autoAdvance || phase !== "result" || isHistoryReplay) return;
@@ -488,8 +498,7 @@ export function ArrangeWhatYouSaw({
           Object.entries(answer).map(([square, piece]) => [
             square,
             {
-              backgroundColor:
-                target[square] === piece ? "#dff2e4" : "#fde2df",
+              backgroundColor: target[square] === piece ? "#dcefe0" : "#f8dfdc",
             },
           ]),
         )
@@ -512,7 +521,7 @@ export function ArrangeWhatYouSaw({
             squareStyles: resultSquareStyles,
             onPieceDrop,
             onSquareClick,
-            boardStyle: { boxShadow: "0 0 10px 1px #3a3a3a" },
+            boardStyle: { boxShadow: "0 0 10px 1px #684832" },
           }}
         >
           <Box className="arrange-training__board-layout arrange-training__board-layout--with-trays">
@@ -619,7 +628,7 @@ export function ArrangeWhatYouSaw({
       )}
       {phase === "result" && (
         <>
-          <Alert severity={score === pieceCount ? "success" : "warning"}>
+          <Alert severity={score === pieceCount ? "success" : "error"}>
             {score === pieceCount
               ? "Perfect recall!"
               : `You placed ${score} of ${pieceCount} pieces correctly.`}

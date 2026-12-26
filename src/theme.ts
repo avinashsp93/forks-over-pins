@@ -1,24 +1,35 @@
-import { createTheme } from '@mui/material/styles';
+import { createTheme } from "@mui/material/styles";
 
 export const theme = createTheme({
   palette: {
-    mode: 'light',
-    primary: { main: '#2c3e50', contrastText: '#ffffff' },
-    secondary: { main: '#c79216', contrastText: '#1f2933' },
-    background: { default: '#edf1f5', paper: '#ffffff' },
-    success: { main: '#27833e' },
-    error: { main: '#c83d32' },
+    mode: "light",
+    primary: {
+      main: "#79563f",
+      light: "#a78367",
+      dark: "#543b2b",
+      contrastText: "#fffaf4",
+    },
+    secondary: {
+      main: "#94603e",
+      light: "#bd916f",
+      dark: "#6f452c",
+      contrastText: "#fffaf4",
+    },
+    background: { default: "#f5f0e9", paper: "#fffaf4" },
+    text: { primary: "#49372b", secondary: "#766555" },
+    success: { main: "#357a52" },
+    error: { main: "#b64b3e" },
   },
   shape: { borderRadius: 10 },
   typography: {
     fontFamily: 'Inter, "Segoe UI", Roboto, Arial, sans-serif',
-    button: { fontWeight: 700, textTransform: 'none' },
+    button: { fontWeight: 700, textTransform: "none" },
   },
   components: {
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiPaper: {
       styleOverrides: {
-        root: { border: '1px solid rgba(44, 62, 80, 0.12)' },
+        root: { border: "1px solid rgba(121, 86, 63, 0.14)" },
       },
     },
   },
