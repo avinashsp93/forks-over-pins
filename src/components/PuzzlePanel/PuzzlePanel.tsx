@@ -21,6 +21,7 @@ import type {
   PerformanceEntry,
   PuzzleSetKey,
 } from "../../types/puzzle";
+import "./PuzzlePanel.css";
 
 type PuzzlePanelProps = {
   orientation: "white" | "black";
@@ -98,32 +99,17 @@ export function PuzzlePanel({
         <Typography
           variant="overline"
           color="text.secondary"
-          sx={{ fontWeight: 700 }}
+          className="puzzle-panel__section-heading"
         >
           Moves played
         </Typography>
-        <Stack
-          spacing={0.75}
-          sx={{
-            mt: 0.5,
-            p: 1.25,
-            minHeight: 56,
-            maxHeight: 180,
-            overflowY: "auto",
-            border: 1,
-            borderColor: "rgba(121, 86, 63, 0.2)",
-            borderRadius: 1,
-            background:
-              "linear-gradient(135deg, rgba(255, 250, 244, 0.92) 0%, rgba(246, 236, 223, 0.72) 100%)",
-            boxShadow: "0 4px 12px rgba(121, 86, 63, 0.08)",
-          }}
-        >
+        <Stack spacing={0.75} className="puzzle-panel__moves">
           {formattedMoves.length > 0 ? (
             formattedMoves.map((line, index) => (
               <Typography
                 key={`${index}-${line}`}
                 variant="body2"
-                sx={{ fontFamily: "monospace" }}
+                className="puzzle-panel__move"
               >
                 {line}
               </Typography>
@@ -136,7 +122,7 @@ export function PuzzlePanel({
         </Stack>
       </Box>
 
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+      <Stack className="puzzle-panel__actions">
         <Button variant="outlined" fullWidth onClick={onRetry}>
           Retry
         </Button>
@@ -156,11 +142,11 @@ export function PuzzlePanel({
         <Typography
           variant="overline"
           color="text.secondary"
-          sx={{ fontWeight: 700 }}
+          className="puzzle-panel__section-heading"
         >
           Performance history
         </Typography>
-        <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mt: 0.5 }}>
+        <Stack direction="row" className="puzzle-panel__history">
           {performanceEntries.length > 0 ? (
             performanceEntries.map((entry, index) => {
               const label =
@@ -195,14 +181,10 @@ export function PuzzlePanel({
                     onClick={() =>
                       onSelectPuzzle(entry.puzzleSet, entry.puzzleIndex)
                     }
-                    sx={
+                    className={
                       isCurrent
-                        ? {
-                            bgcolor: "action.selected",
-                            boxShadow: "0 0 0 4px rgba(91, 58, 41, 0.2)",
-                            "&:hover": { bgcolor: "action.selected" },
-                          }
-                        : undefined
+                        ? "puzzle-panel__history-entry puzzle-panel__history-entry--current"
+                        : "puzzle-panel__history-entry"
                     }
                   >
                     <Icon fontSize="small" />
