@@ -128,7 +128,7 @@ export function PuzzleChessboard({
                 id="promotion-tray-title"
                 component="h2"
                 variant="subtitle1"
-                sx={{ fontWeight: 700, textAlign: "center" }}
+                className="puzzle-promotion-tray__title"
               >
                 Choose a piece to promote to
               </Typography>
@@ -163,7 +163,7 @@ export function PuzzleChessboard({
               <Button
                 size="small"
                 onClick={() => setPendingPromotion(null)}
-                sx={{ alignSelf: "center" }}
+                className="puzzle-promotion-tray__cancel"
               >
                 Cancel
               </Button>
