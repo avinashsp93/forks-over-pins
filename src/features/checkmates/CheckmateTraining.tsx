@@ -1,6 +1,6 @@
 import { PuzzleChessboard } from "../../components/chessboard/PuzzleChessboard";
 import { PuzzlePanel } from "../../components/puzzle-panel/PuzzlePanel";
-import { TrainingLayout } from "../../components/TrainingLayout";
+import { TrainingLayout } from "../../components/shared/TrainingLayout";
 import type { TrainingView } from "../../navigation/routes";
 import type { usePuzzleEngine } from "../../hooks/usePuzzleEngine";
 
