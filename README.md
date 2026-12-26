@@ -1,6 +1,6 @@
 # Forks Over Pins
 
-Forks Over Pins is a responsive chess tactics and visual-training application built with React, TypeScript, Vite, and Material UI.
+Forks Over Pins is a responsive chess tactics and visual-training application built with React, TypeScript, Vite, Material UI, and an Express API foundation.
 
 ## Training modules
 
@@ -9,39 +9,50 @@ Forks Over Pins is a responsive chess tactics and visual-training application bu
 - **Arrange What You Saw:** Memorize a chess position and reconstruct it from a piece tray, with scoring, reveal feedback, replay, and history.
 - **Replicate Moves:** Watch a move sequence from an opening, middlegame, or endgame position, then reproduce it.
 
-## Current development setup
+## Development
 
-The application currently runs as a Vite frontend:
+Install dependencies from the repository root:
 
 ```bash
 npm install
+```
+
+Start the frontend and API together:
+
+```bash
 npm run dev
 ```
 
-Other scripts:
+The web app runs at `http://localhost:5173`; the API listens at `http://localhost:4000`. The API health endpoint is `GET /api/health`.
+
+Run either application independently:
+
+```bash
+npm run dev:web
+npm run dev:api
+```
+
+Other root commands:
 
 ```bash
 npm run build
 npm run lint
 npm test
+npm run preview:web
 ```
 
-## Project structure
+The API reads optional settings from `apps/api/.env`. Copy `apps/api/.env.example` to that filename to customize the port or allowed browser origins.
 
-The current frontend source is organized by feature and responsibility:
+## Monorepo layout
 
-- `src/features/checkmates/` — checkmate training feature.
-- `src/features/vision/` — vision-training feature and its modules.
-- `src/components/shared/` — reusable UI components.
-- `src/components/header/`, `chessboard/`, and `puzzle-panel/` — shared application components.
-- `src/hooks/` — reusable React hooks.
-- `src/navigation/` — URL-to-view mapping.
-- `src/types/` — application data types.
-- `src/data/` — active checkmate puzzle datasets.
-- `public/data/` — on-demand Replicate Moves datasets.
+- `apps/web/` — React/Vite application, tests, and public assets.
+- `apps/api/` — Express API, configuration, middleware, routes, controllers, and services.
+- `packages/shared/` — TypeScript contracts shared between applications.
+- `scripts/` — repository-wide developer utilities.
+- `docs/` — architecture decisions and project documentation.
 
-See [Requirements](REQUIREMENTS.md), [Project Plan](PLAN.md), and [Asset Architecture](docs/ASSET-ARCHITECTURE.md) for more detail.
+See [Requirements](REQUIREMENTS.md), [Project Plan](PLAN.md), [Code Organization](docs/CODE-ORGANIZATION.md), and [Asset Architecture](docs/ASSET-ARCHITECTURE.md).
 
-## Quality checks
+## API security scope
 
-Vitest and React Testing Library provide component and interaction tests. Oxlint is configured for linting, and the production build runs TypeScript project checks followed by Vite.
+The initial API foundation includes an explicit CORS origin allowlist, Helmet security headers, rate limiting, request-body limits, startup configuration validation, and centralized error responses. These controls are a baseline, not user authentication or authorization. Protected endpoints must receive appropriate identity and access-control checks before they are introduced.

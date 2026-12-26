@@ -5,38 +5,38 @@
 
 ## Findings
 
-The repository contains 64 tracked files. The recursive Git tree was complete (not truncated).
+The application source and public assets now live under `apps/web`; the API foundation lives under `apps/api`, and shared contracts live under `packages/shared`. The recursive Git tree was complete (not truncated).
 
 | Asset | Current size | Current use | Decision |
 |---|---:|---|---|
-| `public/chess-theme-background.jpg` | 67,952 bytes | Referenced by `src/index.css` as the page background | Keep in frontend public assets |
-| `public/forks-over-pins-dark-mode.svg` | 1,243 bytes | Header brand image | Keep in frontend public assets |
-| `public/forks-over-pins-light-mode.svg` | 1,202 bytes | Header identity logo | Keep in frontend public assets |
-| `public/forks-over-pins-logo.svg` | 774 bytes | Browser favicon in `index.html` | Keep in frontend public assets |
-| `public/data/replicate-openings.json` | 3,759,681 bytes (~3.59 MiB) | Loaded on demand by Replicate Moves | Keep as a static public dataset for now |
-| `public/data/replicate-positions.json` | 2,172,603 bytes (~2.07 MiB) | Loaded on demand by Replicate Moves | Keep as a static public dataset for now |
+| `apps/web/public/chess-theme-background.jpg` | 67,952 bytes | Referenced by `apps/web/src/index.css` as the page background | Keep in frontend public assets |
+| `apps/web/public/forks-over-pins-dark-mode.svg` | 1,243 bytes | Header brand image | Keep in frontend public assets |
+| `apps/web/public/forks-over-pins-light-mode.svg` | 1,202 bytes | Header identity logo | Keep in frontend public assets |
+| `apps/web/public/forks-over-pins-logo.svg` | 774 bytes | Browser favicon in `index.html` | Keep in frontend public assets |
+| `apps/web/public/data/replicate-openings.json` | 3,759,681 bytes (~3.59 MiB) | Loaded on demand by Replicate Moves | Keep as a static public dataset for now |
+| `apps/web/public/data/replicate-positions.json` | 2,172,603 bytes (~2.07 MiB) | Loaded on demand by Replicate Moves | Keep as a static public dataset for now |
 | `chess-puzzles.pdf` | 5,456,704 bytes (~5.20 MiB) | No runtime reference found in the inspected application files | Retain for now; confirm with the repository owner before removing or relocating |
 | `raw-data-json/mate_in_1.json` | 11,603 bytes | No runtime import found in the inspected application files | Retain as source/reference data pending provenance confirmation |
 | `raw-data-json/mate_in_2.json` | 46,218 bytes | No runtime import found in the inspected application files | Retain as source/reference data pending provenance confirmation |
 | `raw-data-json/mate_in_3.json` | 108,135 bytes | No runtime import found in the inspected application files | Retain as source/reference data pending provenance confirmation |
-| `src/data/mate-in-1.json` | 14,042 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
-| `src/data/mate-in-2.json` | 46,997 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
-| `src/data/mate-in-3.json` | 117,571 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
+| `apps/web/src/data/mate-in-1.json` | 14,042 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
+| `apps/web/src/data/mate-in-2.json` | 46,997 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
+| `apps/web/src/data/mate-in-3.json` | 117,571 bytes | Imported by the checkmate puzzle engine | Keep; bundled with the frontend |
 
 No PNG, GIF, WebP, video, or standalone font assets were found in the tracked repository. Chess piece artwork is supplied by the existing chessboard library.
 
 ## Runtime loading and data ownership
 
-- The checkmate datasets are imported directly from `src/data` by `usePuzzleEngine` (`mate-in-1.json`, `mate-in-2.json`, and `mate-in-3.json`); Vite includes them in the frontend build.
-- Replicate Moves requests one of the two JSON files from `public/data` only when that module needs it. The existing loader validates the payload and caches successful in-flight/completed requests in memory.
-- The raw checkmate JSON files and the app's `src/data` JSON files are not byte-identical and have different record counts. They must not be treated as safe duplicates or deleted without understanding their provenance.
-- The dataset-generation script writes the Replicate Moves datasets into `public/data` by default. It documents Lichess standard rated games, January 2013 (CC0), as the source.
+- The checkmate datasets are imported directly from `apps/web/src/data` by `usePuzzleEngine` (`mate-in-1.json`, `mate-in-2.json`, and `mate-in-3.json`); Vite includes them in the frontend build.
+- Replicate Moves requests one of the two JSON files from `apps/web/public/data` only when that module needs it. The existing loader validates the payload and caches successful in-flight/completed requests in memory.
+- The raw checkmate JSON files and the app's `apps/web/src/data` JSON files are not byte-identical and have different record counts. They must not be treated as safe duplicates or deleted without understanding their provenance.
+- The dataset-generation script writes the Replicate Moves datasets into `apps/web/public/data` by default. It documents Lichess standard rated games, January 2013 (CC0), as the source.
 
 ## Architecture decisions
 
 ### Keep the current app frontend-only
 
-There is no current requirement evidenced in the code for a Node/Express server: the application has no server-side authentication, user uploads, dynamic database access, or protected asset delivery. Creating a backend solely to return these static files would add deployment and maintenance work without a present functional benefit.
+The API is intentionally limited to a health endpoint until real server-side requirements emerge. It is not used to proxy public chess datasets. Add authentication, authorization, persistence, or protected asset delivery only when those features are implemented.
 
 ### Keep small brand and presentation assets local
 
@@ -57,4 +57,4 @@ The PDF is relatively large and no runtime use was found in the inspected applic
 3. Consider versioned dataset filenames or a manifest only when dataset updates need independent cache invalidation.
 4. Revisit a backend/API only when there is a real server-side capability to implement (accounts, persistence, uploads, protected data, or dynamic dataset administration).
 
-The active checkmate datasets were renamed to kebab-case filenames; their JSON contents and runtime behavior were not changed. The unreferenced raw source datasets and PDF remain untouched.
+The active checkmate datasets were renamed to kebab-case filenames and moved with the frontend into `apps/web`; their JSON contents and runtime behavior were not changed. The unreferenced raw source datasets and PDF remain untouched.

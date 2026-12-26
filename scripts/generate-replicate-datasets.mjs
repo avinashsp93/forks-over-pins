@@ -9,7 +9,7 @@ if (!inputPath) {
 }
 
 const outputDirectory = resolve(
-  process.argv[3] ?? "public/data",
+  process.argv[3] ?? "apps/web/public/data",
 );
 const OPENING_LIMIT = 10_000;
 const POSITION_LIMIT = 5_000;
