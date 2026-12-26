@@ -200,8 +200,10 @@ describe("App", () => {
       screen.getByRole("heading", { name: "Arrange what you saw" }),
     ).toBeInTheDocument();
 
-    window.history.pushState(null, "", "/vision/replicate-moves");
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    act(() => {
+      window.history.pushState(null, "", "/vision/replicate-moves");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
 
     expect(
       screen.getByRole("heading", { name: "Replicate moves" }),
@@ -213,7 +215,7 @@ describe("App", () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Who's Guarding Whom?" }),
+      screen.getByRole("heading", { name: "Who’s Guarding Whom?" }),
     ).toBeInTheDocument();
   });
 
