@@ -1,17 +1,6 @@
-import {
-  CancelOutlined,
-  CheckCircleOutlined,
-  RadioButtonUnchecked,
-} from "@mui/icons-material";
-import {
-  Box,
-  Divider,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Box, Divider, Typography } from "@mui/material";
 import type { VisionHistoryItem } from "../types/visionHistory";
+import { PerformanceHistoryList } from "./shared/PerformanceHistoryList";
 import { SectionHeading } from "./shared/SectionHeading";
 import "./TrainingPerformanceHistory.css";
 
@@ -26,6 +15,11 @@ export function TrainingPerformanceHistory({
   activeId,
   onSelect,
 }: TrainingPerformanceHistoryProps) {
+  const historyItems = entries.map((entry) => ({
+    ...entry,
+    isCurrent: entry.id === activeId,
+  }));
+
   return (
     <>
       <Divider />
@@ -33,52 +27,17 @@ export function TrainingPerformanceHistory({
         <SectionHeading className="performance-history__heading">
           Performance history
         </SectionHeading>
-        <Stack direction="row" className="performance-history__entries">
-          {entries.length > 0 ? (
-            entries.map((entry) => {
-              const label =
-                entry.outcome === "in_progress"
-                  ? `In progress — ${entry.label}`
-                  : `${entry.outcome === "solved" ? "Solved" : "Missed"} — ${entry.label}`;
-              const Icon =
-                entry.outcome === "solved"
-                  ? CheckCircleOutlined
-                  : entry.outcome === "incorrect"
-                    ? CancelOutlined
-                    : RadioButtonUnchecked;
-              const isCurrent = entry.id === activeId;
-
-              return (
-                <Tooltip title={`Replay ${entry.label}`} key={entry.id}>
-                  <IconButton
-                    size="small"
-                    color={
-                      entry.outcome === "solved"
-                        ? "success"
-                        : entry.outcome === "incorrect"
-                          ? "error"
-                          : "primary"
-                    }
-                    aria-label={label}
-                    aria-current={isCurrent ? "true" : undefined}
-                    onClick={() => onSelect(entry.id)}
-                    className={
-                      isCurrent
-                        ? "performance-history__entry performance-history__entry--current"
-                        : "performance-history__entry"
-                    }
-                  >
-                    <Icon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              );
-            })
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              No attempts yet.
-            </Typography>
-          )}
-        </Stack>
+        {historyItems.length > 0 ? (
+          <PerformanceHistoryList
+            entries={historyItems}
+            tooltipAction="Replay"
+            onSelect={onSelect}
+          />
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            No attempts yet.
+          </Typography>
+        )}
       </Box>
     </>
   );
