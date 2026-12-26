@@ -15,8 +15,8 @@ import {
 } from "@mui/material";
 import { Chess } from "chess.js";
 import { Chessboard } from "react-chessboard";
-import { TrainingLayout } from "../../../components/TrainingLayout";
-import { TrainingPerformanceHistory } from "../../../components/TrainingPerformanceHistory";
+import { TrainingLayout } from "../../../components/shared/TrainingLayout";
+import { TrainingPerformanceHistory } from "../shared/TrainingPerformanceHistory";
 import type {
   ReplicateHistoryEntry,
   ReplicateSequenceMove,
