@@ -1,5 +1,5 @@
-import { PuzzleChessboard } from "../../components/Chessboard/PuzzleChessboard";
-import { PuzzlePanel } from "../../components/PuzzlePanel/PuzzlePanel";
+import { PuzzleChessboard } from "../../components/chessboard/PuzzleChessboard";
+import { PuzzlePanel } from "../../components/puzzle-panel/PuzzlePanel";
 import { TrainingLayout } from "../../components/TrainingLayout";
 import type { TrainingView } from "../../navigation/routes";
 import type { usePuzzleEngine } from "../../hooks/usePuzzleEngine";
