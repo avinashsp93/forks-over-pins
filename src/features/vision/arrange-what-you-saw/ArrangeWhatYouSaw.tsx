@@ -17,8 +17,8 @@ import {
   SparePiece,
   defaultPieces,
 } from "react-chessboard";
-import { TrainingLayout } from "../../../components/TrainingLayout";
-import { TrainingPerformanceHistory } from "../../../components/TrainingPerformanceHistory";
+import { TrainingLayout } from "../../../components/shared/TrainingLayout";
+import { TrainingPerformanceHistory } from "../shared/TrainingPerformanceHistory";
 import type { ArrangeHistoryEntry } from "../../../types/visionHistory";
 import "./ArrangeWhatYouSaw.css";
 
