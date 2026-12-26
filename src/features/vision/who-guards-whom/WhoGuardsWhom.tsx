@@ -8,6 +8,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
+import GppGoodRounded from "@mui/icons-material/GppGoodRounded";
 import { Chessboard } from "react-chessboard";
 import { TrainingLayout } from "../../../components/TrainingLayout";
 import "./WhoGuardsWhom.css";
@@ -344,7 +345,7 @@ export function WhoGuardsWhom() {
         {pieces.map((guard) => (
           <Box key={guard.id} className="who-guards__question">
             <Typography variant="subtitle2" className="who-guards__piece-name">
-              {guard.name} guards
+              {guard.name} <GppGoodRounded fontSize="small" aria-hidden="true" />
             </Typography>
             <Box className="who-guards__targets">
               {pieces
