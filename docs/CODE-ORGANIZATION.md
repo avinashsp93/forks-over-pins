@@ -2,12 +2,12 @@
 
 ## Monorepo boundaries
 
-- `apps/web` contains the browser application, Vite configuration, frontend tests, and public assets.
-- `apps/api` contains the Express HTTP service, middleware, routes, controllers, and services.
-- `packages/shared` contains contracts and types intentionally shared by applications.
-- Root-level `scripts` contains repository-wide developer utilities, such as the combined development launcher.
-- `apps/web/scripts` contains frontend-specific tooling, including the Replicate dataset generator.
-- Root-level `docs` contains architecture decisions and project documentation.
+- `front-end/` contains the React/Vite browser application, tests, and public assets.
+- `back-end/api/` contains the Express HTTP service, configuration, middleware, routes, controllers, and services.
+- `back-end/shared/` contains TypeScript contracts used by the API and intended for future cross-application use.
+- Root-level `scripts/` contains repository-wide developer utilities, such as the combined development launcher.
+- `front-end/scripts/` contains frontend-specific tooling, including the Replicate dataset generator.
+- Root-level `docs/` contains architecture decisions and project documentation.
 
 ## Naming
 
@@ -22,10 +22,10 @@
 
 ## Dependency direction
 
-- The web and API applications may depend on `packages/shared`.
-- Shared packages must not depend on either application.
+- The API may depend on `back-end/shared`; the shared package must not depend on the API.
+- The web application must not import server-only modules.
 - The API must not import browser-only modules or frontend implementation details.
-- Feature-specific UI belongs under its feature folder; genuinely reusable UI belongs under `apps/web/src/components/shared`.
+- Feature-specific UI belongs under its feature folder; genuinely reusable UI belongs under `front-end/src/components/shared`.
 
 ## API security baseline
 

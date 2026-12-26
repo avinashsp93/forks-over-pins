@@ -10,7 +10,7 @@ The Vite + React + TypeScript app shell and four training modules are implemente
 
 ## Implemented
 
-- **Monorepo and API foundation:** The React/Vite frontend lives in `apps/web`, an Express API lives in `apps/api`, and shared response contracts live in `packages/shared`. Root npm scripts start, build, lint, and test the workspaces. The API currently exposes a health endpoint with baseline security middleware.
+- **Monorepo and API foundation:** The React/Vite frontend lives in `front-end`, an Express API lives in `back-end/api`, and shared response contracts live in `back-end/shared`. Root npm scripts start, build, lint, and test the workspaces. The API currently exposes a health endpoint with baseline security middleware.
 
 - **App shell and navigation:** The header groups the three checkmate sets and the three vision exercises into menus, alongside a Guest account dropdown with placeholder Profile, Settings, and Sign out items. A shared training layout presents a board, status, streak, and module controls.
 - **Checkmate training:** Mate-in-1/2/3 sets load from JSON. The engine validates moves against scripted SAN lines, plays scripted opponent replies, reports move status, supports retry and next-puzzle controls, and tracks per-set performance. Auto-advance and shuffle are optional.

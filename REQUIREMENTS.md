@@ -58,9 +58,9 @@ This document describes the features currently implemented in Forks Over Pins.
 
 ## API foundation
 
-- The Express service is located in `apps/api` and exposes a public `GET /api/health` endpoint.
+- The Express service is located in `back-end/api` and exposes a public `GET /api/health` endpoint.
 - CORS uses an explicit configured origin allowlist; Helmet adds common security headers; API requests are rate-limited; JSON request bodies are capped at 10 KB.
 - API configuration validates the port and allowed origins at startup. Error and not-found responses use stable JSON shapes without exposing internal exception details.
-- Shared API response contracts live in `packages/shared`.
+- Shared API response contracts live in `back-end/shared`.
 - The current API has no authentication, authorization, database, or protected user data. These must be designed before user-specific endpoints are introduced.
 - During local development, the Vite server proxies `/api` requests to the Express service. Root `npm run dev` starts both workspaces.

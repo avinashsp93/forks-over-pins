@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The Express application lives in `apps/api`. It currently exposes one public endpoint:
+The Express application lives in `back-end/api`. It currently exposes one public endpoint:
 
 - `GET /api/health` — returns the service status and an ISO timestamp.
 
@@ -17,7 +17,7 @@ The endpoint is a service-liveness check, not a database or dependency-readiness
 5. Route modules delegate to controllers; controllers call services.
 6. Not-found and centralized error handlers return stable JSON error shapes without stack traces.
 
-Configuration is validated at startup. Copy `apps/api/.env.example` to `apps/api/.env` to override `PORT` and `CORS_ORIGINS`.
+Configuration is validated at startup. Copy `back-end/api/.env.example` to `back-end/api/.env` to override `PORT` and `CORS_ORIGINS`.
 
 ## Security boundaries
 

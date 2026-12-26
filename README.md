@@ -43,13 +43,13 @@ npm test
 npm run preview:web
 ```
 
-The API reads optional settings from `apps/api/.env`. Copy `apps/api/.env.example` to that filename to customize the port or allowed browser origins.
+The API reads optional settings from `back-end/api/.env`. Copy `back-end/api/.env.example` to that filename to customize the port or allowed browser origins.
 
 ## Monorepo layout
 
-- `apps/web/` — React/Vite application, tests, and public assets.
-- `apps/api/` — Express API, configuration, middleware, routes, controllers, and services.
-- `packages/shared/` — TypeScript contracts shared between applications.
+- `front-end/` — React/Vite application, tests, and public assets.
+- `back-end/api/` — Express API, configuration, middleware, routes, controllers, and services.
+- `back-end/shared/` — TypeScript contracts shared between applications.
 - `scripts/` — repository-wide developer utilities.
 - `docs/` — architecture decisions and project documentation.
 
