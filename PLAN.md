@@ -10,6 +10,8 @@ The Vite + React + TypeScript app shell and four training modules are implemente
 
 ## Implemented
 
+- **Monorepo and API foundation:** The React/Vite frontend lives in `apps/web`, an Express API lives in `apps/api`, and shared response contracts live in `packages/shared`. Root npm scripts start, build, lint, and test the workspaces. The API currently exposes a health endpoint with baseline security middleware.
+
 - **App shell and navigation:** The header groups the three checkmate sets and the three vision exercises into menus, alongside a Guest account dropdown with placeholder Profile, Settings, and Sign out items. A shared training layout presents a board, status, streak, and module controls.
 - **Checkmate training:** Mate-in-1/2/3 sets load from JSON. The engine validates moves against scripted SAN lines, plays scripted opponent replies, reports move status, supports retry and next-puzzle controls, and tracks per-set performance. Auto-advance and shuffle are optional.
 - **Who’s Guarding Whom?:** A randomized four-piece position asks the user to identify every piece each piece guards. Correct submissions advance the board with a legal unobstructed move; an incorrect submission ends the round. A streak, feedback, and optional move list are provided.
@@ -24,3 +26,4 @@ The Vite + React + TypeScript app shell and four training modules are implemente
 - Add a show-solution or hint flow to checkmate training.
 - Add focused automated tests for Who’s Guarding Whom? and additional interaction/accessibility coverage for drag-and-drop modules.
 - Continue responsive and accessibility polish, especially for keyboard and touch interactions.
+- Define authentication, authorization, and persistence requirements before adding protected API endpoints or a database.
