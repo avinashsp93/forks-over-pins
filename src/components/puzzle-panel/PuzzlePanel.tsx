@@ -1,18 +1,11 @@
 import {
-  CancelOutlined,
-  CheckCircleOutlined,
-  RadioButtonUnchecked,
-} from "@mui/icons-material";
-import {
   Alert,
   Box,
   Button,
   Checkbox,
   Divider,
   FormControlLabel,
-  IconButton,
   Stack,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import { PUZZLE_SET_LABELS } from "../../types/puzzle";
@@ -21,6 +14,7 @@ import type {
   PerformanceEntry,
   PuzzleSetKey,
 } from "../../types/puzzle";
+import { PerformanceHistoryList } from "../shared/PerformanceHistoryList";
 import { SectionHeading } from "../shared/SectionHeading";
 import "./PuzzlePanel.css";
 
@@ -91,6 +85,16 @@ export function PuzzlePanel({
   onSelectPuzzle,
 }: PuzzlePanelProps) {
   const formattedMoves = formatMoveHistory(orientation, moveHistory);
+  const historyItems = performanceEntries.map((entry, index) => ({
+    id: `${index}-${entry.puzzleSet}-${entry.puzzleIndex}`,
+    label: `${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`,
+    outcome: entry.outcome,
+    isCurrent:
+      entry.puzzleSet === activePuzzleSet &&
+      entry.puzzleIndex === activePuzzleIndex,
+    puzzleSet: entry.puzzleSet,
+    puzzleIndex: entry.puzzleIndex,
+  }));
 
   return (
     <Stack spacing={2}>
@@ -139,58 +143,20 @@ export function PuzzlePanel({
         <SectionHeading className="puzzle-panel__section-heading">
           Performance history
         </SectionHeading>
-        <Stack direction="row" className="puzzle-panel__history">
-          {performanceEntries.length > 0 ? (
-            performanceEntries.map((entry, index) => {
-              const label =
-                entry.outcome === "in_progress"
-                  ? `In progress — ${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`
-                  : `${entry.outcome === "solved" ? "Solved" : "Missed"} — ${PUZZLE_SET_LABELS[entry.puzzleSet]}, puzzle ${entry.puzzleIndex + 1}`;
-              const Icon =
-                entry.outcome === "solved"
-                  ? CheckCircleOutlined
-                  : entry.outcome === "incorrect"
-                    ? CancelOutlined
-                    : RadioButtonUnchecked;
-              const isCurrent =
-                entry.puzzleSet === activePuzzleSet &&
-                entry.puzzleIndex === activePuzzleIndex;
-              return (
-                <Tooltip
-                  title={`Return to ${label}`}
-                  key={`${index}-${entry.outcome}`}
-                >
-                  <IconButton
-                    size="small"
-                    color={
-                      entry.outcome === "solved"
-                        ? "success"
-                        : entry.outcome === "incorrect"
-                          ? "error"
-                          : "primary"
-                    }
-                    aria-label={label}
-                    aria-current={isCurrent ? "true" : undefined}
-                    onClick={() =>
-                      onSelectPuzzle(entry.puzzleSet, entry.puzzleIndex)
-                    }
-                    className={
-                      isCurrent
-                        ? "puzzle-panel__history-entry puzzle-panel__history-entry--current"
-                        : "puzzle-panel__history-entry"
-                    }
-                  >
-                    <Icon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              );
-            })
-          ) : (
-            <Typography variant="body2" color="text.secondary">
-              No attempts yet.
-            </Typography>
-          )}
-        </Stack>
+        {historyItems.length > 0 ? (
+          <PerformanceHistoryList
+            entries={historyItems}
+            tooltipAction="Return to"
+            onSelect={(id) => {
+              const selected = historyItems.find((entry) => entry.id === id);
+              if (selected) onSelectPuzzle(selected.puzzleSet, selected.puzzleIndex);
+            }}
+          />
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            No attempts yet.
+          </Typography>
+        )}
       </Box>
 
       <FormControlLabel
