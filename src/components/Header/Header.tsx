@@ -16,6 +16,7 @@ import {
 } from "@mui/material";
 import { PUZZLE_SET_LABELS } from "../../types/puzzle";
 import type { PuzzleSetKey } from "../../types/puzzle";
+import "./Header.css";
 
 type TrainingView = "checkmates" | "guarding" | "arrange" | "replicate";
 type HeaderProps = {
@@ -99,79 +100,36 @@ export function Header({
     }
   };
 
-  const triggerStyles = (menu: "puzzles" | "vision" | "account") => ({
-    borderRadius: 0,
-    px: 1.5,
-    py: 1.5,
-    my: -0.75,
-    transition: "background 160ms ease, color 160ms ease",
-    ...(openMenu === menu
-      ? {
-          background: "linear-gradient(120deg, #fffaf4 0%, #efdfce 100%)",
-          color: "primary.dark",
-        }
-      : {}),
-    "&:hover": {
-      background: "linear-gradient(120deg, #fffaf4 0%, #efdfce 100%)",
-      color: "primary.dark",
-    },
-  });
-
-  const menuSurface = {
-    minWidth: 210,
-    border: 0,
-    borderRadius: 0,
-    background:
-      "linear-gradient(135deg, #fffaf4 0%, #f6ecdf 68%, #efdfce 100%)",
-    boxShadow: "0 10px 24px rgba(61, 38, 24, 0.22)",
-    "& .MuiMenuList-root": { py: 0.5 },
-    "& .MuiMenuItem-root": {
-      minHeight: 40,
-      borderRadius: 0,
-      px: 2,
-      "&:hover": {
-        background:
-          "linear-gradient(90deg, rgba(148, 96, 62, 0.18), rgba(245, 240, 233, 0.45))",
-        color: "primary.dark",
-      },
-      "&.Mui-selected": {
-        background:
-          "linear-gradient(90deg, rgba(148, 96, 62, 0.2), rgba(245, 240, 233, 0.58))",
-        color: "primary.dark",
-        "&:hover": {
-          background:
-            "linear-gradient(90deg, rgba(148, 96, 62, 0.26), rgba(245, 240, 233, 0.7))",
-        },
-      },
-    },
-  };
+  const triggerClassName = (menu: "puzzles" | "vision" | "account") =>
+    [
+      "header__nav-trigger",
+      openMenu === menu ? "header__nav-trigger--open" : "",
+      menu === "account" ? "header__account-trigger" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
 
   return (
     <>
       <AppBar position="static" component="header">
-        <Toolbar sx={{ gap: 1, flexWrap: "wrap", minHeight: 0, py: 0 }}>
+        <Toolbar className="header__toolbar">
           <Button
             color="inherit"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            sx={{ mr: "auto", minWidth: 0, p: 0 }}
+            className="header__brand-button"
           >
             <Box
               component="img"
               src="/forks-over-pins-dark-mode.svg"
               alt="Forks Over Pins"
-              sx={{
-                display: "block",
-                width: { xs: 160, sm: 195 },
-                height: "auto",
-              }}
+              className="header__brand-image"
             />
           </Button>
           <Stack
             direction="row"
-            spacing={{ xs: 1.5, sm: 3 }}
+            className="header__nav"
             onMouseEnter={cancelScheduledClose}
             onMouseLeave={scheduleClose}
-            sx={{ flexWrap: "wrap", position: "relative" }}
           >
             <Button
               color="inherit"
@@ -184,7 +142,7 @@ export function Header({
                 }
               }}
               onKeyDown={(event) => handleTriggerKeyDown(event, "puzzles")}
-              sx={triggerStyles("puzzles")}
+              className={triggerClassName("puzzles")}
             >
               Checkmates in #
             </Button>
@@ -199,7 +157,7 @@ export function Header({
                 }
               }}
               onKeyDown={(event) => handleTriggerKeyDown(event, "vision")}
-              sx={triggerStyles("vision")}
+              className={triggerClassName("vision")}
             >
               Vision Training
             </Button>
@@ -218,19 +176,9 @@ export function Header({
               }}
               onClick={(event) => showMenu("account", event.currentTarget)}
               onKeyDown={(event) => handleTriggerKeyDown(event, "account")}
-              sx={{ ...triggerStyles("account"), display: "flex", gap: 1 }}
+              className={triggerClassName("account")}
             >
-              <Avatar
-                aria-hidden="true"
-                sx={{
-                  width: 28,
-                  height: 28,
-                  bgcolor: "secondary.light",
-                  color: "primary.dark",
-                  fontSize: 14,
-                  fontWeight: 700,
-                }}
-              >
+              <Avatar aria-hidden="true" className="header__avatar">
                 G
               </Avatar>
               Guest
@@ -246,13 +194,13 @@ export function Header({
                   options: { offset: [0, menuOffset] },
                 },
               ]}
-              sx={{ zIndex: 1201 }}
+              className="header__menu-popper"
             >
               <Paper
                 elevation={8}
                 onMouseEnter={cancelScheduledClose}
                 onMouseLeave={scheduleClose}
-                sx={menuSurface}
+                className="header__menu-surface"
               >
                 <MenuList
                   autoFocus={keyboardOpened}
@@ -317,26 +265,17 @@ export function Header({
         </Toolbar>
       </AppBar>
 
-      <Stack
-        spacing={0.25}
-        sx={{
-          alignItems: "center",
-          py: { xs: 2, sm: 3 },
-          px: 2,
-          textAlign: "center",
-        }}
-      >
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 800 }}>
+      <Stack className="header__identity">
+        <Typography
+          variant="h4"
+          component="h1"
+          className="header__identity-title"
+        >
           <Box
             component="img"
             src="/forks-over-pins-light-mode.svg"
             alt="Forks Over Pins"
-            sx={{
-              display: "block",
-              width: 240,
-              maxWidth: "80vw",
-              height: "auto",
-            }}
+            className="header__identity-logo"
           />
         </Typography>
         <Typography variant="body1" color="text.secondary">
