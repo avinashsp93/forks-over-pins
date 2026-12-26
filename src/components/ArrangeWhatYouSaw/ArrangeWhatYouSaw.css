@@ -32,6 +32,10 @@
   bottom: 0;
 }
 
+.arrange-training__tray-label {
+  font-weight: 700;
+}
+
 .arrange-training__tray-pieces {
   display: grid;
   grid-template-columns: repeat(6, var(--square-size));
@@ -40,13 +44,17 @@
 }
 
 .arrange-training__spare-piece {
+  display: flex;
   width: var(--square-size);
   height: var(--square-size);
-  display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(91, 58, 41, 0.16);
   background: rgba(255, 250, 244, 0.86);
+}
+
+.arrange-training__spare-piece--hidden {
+  opacity: 0;
 }
 
 .arrange-training__spare-piece > div,
