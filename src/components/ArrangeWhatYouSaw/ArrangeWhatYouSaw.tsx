@@ -8,7 +8,6 @@ import {
   Checkbox,
   FormControlLabel,
   Stack,
-  Switch,
   TextField,
   Typography,
 } from "@mui/material";
@@ -183,7 +182,6 @@ export function ArrangeWhatYouSaw({
   const [piecePool, setPiecePool] = useState<PieceToken[]>(() =>
     createPiecePool({}),
   );
-  const [removeMode, setRemoveMode] = useState(false);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [autoAdvance, setAutoAdvance] = useState(false);
@@ -221,7 +219,6 @@ export function ArrangeWhatYouSaw({
     if (secondsLeft <= 0) {
       setAnswer({});
       setPiecePool(createPiecePool(target));
-      setRemoveMode(false);
       setPhase("recall");
       return;
     }
@@ -250,7 +247,6 @@ export function ArrangeWhatYouSaw({
     setTarget(entry.target);
     setAnswer({});
     setPiecePool(createPiecePool({}));
-    setRemoveMode(false);
     setScore(0);
     setAnswerRevealed(false);
     setIsHistoryReplay(false);
@@ -300,21 +296,6 @@ export function ArrangeWhatYouSaw({
     return true;
   };
 
-  const onSquareClick = ({
-    piece,
-    square,
-  }: {
-    piece: { pieceType: string } | null;
-    square: string;
-  }) => {
-    if (!removeMode || phase !== "recall" || !piece) return;
-    setAnswer((current) => {
-      const next = { ...current };
-      delete next[square];
-      return next;
-    });
-  };
-
   const submitAnswer = () => {
     const nextScore = countMatchingSquares(target, answer);
     setScore(nextScore);
@@ -343,7 +324,6 @@ export function ArrangeWhatYouSaw({
     const submittedAnswer = entry.submittedAnswer ?? {};
     setAnswer(submittedAnswer);
     setPiecePool(createPiecePool(entry.target));
-    setRemoveMode(false);
     setScore(countMatchingSquares(entry.target, submittedAnswer));
     setAnswerRevealed(false);
     setIsHistoryReplay(false);
@@ -361,7 +341,6 @@ export function ArrangeWhatYouSaw({
     setSecondsLeft(entry.duration);
     setAnswer({});
     setPiecePool(createPiecePool({}));
-    setRemoveMode(false);
     setScore(0);
     setAnswerRevealed(false);
     setIsHistoryReplay(true);
@@ -520,7 +499,6 @@ export function ArrangeWhatYouSaw({
             animationDurationInMs: BOARD_ANIMATION_MS,
             squareStyles: resultSquareStyles,
             onPieceDrop,
-            onSquareClick,
             boardStyle: { boxShadow: "0 0 10px 1px #684832" },
           }}
         >
@@ -612,15 +590,6 @@ export function ArrangeWhatYouSaw({
           <Alert severity="info">
             Drag every piece onto its memorized square, then submit.
           </Alert>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={removeMode}
-                onChange={() => setRemoveMode((current) => !current)}
-              />
-            }
-            label="Remove piece mode"
-          />
           <Button variant="contained" onClick={submitAnswer}>
             Submit position
           </Button>
@@ -657,7 +626,6 @@ export function ArrangeWhatYouSaw({
                 clearRevealAnimation();
                 setAnswer({});
                 setPiecePool(createPiecePool({}));
-                setRemoveMode(false);
                 setAnswerRevealed(false);
                 if (activeHistoryId) {
                   setHistory((entries) =>
