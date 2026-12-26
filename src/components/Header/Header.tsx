@@ -16,9 +16,9 @@ import {
 } from "@mui/material";
 import { PUZZLE_SET_LABELS } from "../../types/puzzle";
 import type { PuzzleSetKey } from "../../types/puzzle";
+import type { TrainingView } from "../../navigation/routes";
 import "./Header.css";
 
-type TrainingView = "checkmates" | "guarding" | "arrange" | "replicate";
 type HeaderProps = {
   activeSet: PuzzleSetKey;
   onSelectSet: (set: PuzzleSetKey) => void;
