@@ -12,7 +12,7 @@
     "dev:web": "npm run dev --workspace @forks-over-pins/web",
     "dev:api": "npm run dev --workspace @forks-over-pins/api",
     "build": "npm run build --workspace @forks-over-pins/web && npm run build --workspace @forks-over-pins/api",
-    "lint": "npm run lint --workspace @forks-over-pins/web",
+    "lint": "npm run lint --workspace @forks-over-pins/web && npm run lint --workspace @forks-over-pins/api",
     "test": "npm run test --workspace @forks-over-pins/web",
     "preview:web": "npm run preview --workspace @forks-over-pins/web"
   }
