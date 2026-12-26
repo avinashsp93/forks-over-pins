@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import type { VisionHistoryItem } from "../types/visionHistory";
+import { SectionHeading } from "./shared/SectionHeading";
 import "./TrainingPerformanceHistory.css";
 
 type TrainingPerformanceHistoryProps = {
@@ -29,13 +30,9 @@ export function TrainingPerformanceHistory({
     <>
       <Divider />
       <Box>
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          className="performance-history__heading"
-        >
+        <SectionHeading className="performance-history__heading">
           Performance history
-        </Typography>
+        </SectionHeading>
         <Stack direction="row" className="performance-history__entries">
           {entries.length > 0 ? (
             entries.map((entry) => {
