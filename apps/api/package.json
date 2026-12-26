@@ -8,7 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "prebuild": "npm run build --workspace @forks-over-pins/shared",
-    "lint": "oxlint src"
+    "lint": "oxlint src",
+    "test": "tsx --test src/app.test.ts"
   },
   "dependencies": {
     "@forks-over-pins/shared": "1.0.0",
