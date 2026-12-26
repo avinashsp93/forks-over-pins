@@ -21,6 +21,7 @@ import type {
   PerformanceEntry,
   PuzzleSetKey,
 } from "../../types/puzzle";
+import { SectionHeading } from "../shared/SectionHeading";
 import "./PuzzlePanel.css";
 
 type PuzzlePanelProps = {
@@ -96,13 +97,9 @@ export function PuzzlePanel({
       <Alert severity={STATUS_SEVERITY[status]}>{message}</Alert>
 
       <Box>
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          className="puzzle-panel__section-heading"
-        >
+        <SectionHeading className="puzzle-panel__section-heading">
           Moves played
-        </Typography>
+        </SectionHeading>
         <Stack spacing={0.75} className="puzzle-panel__moves">
           {formattedMoves.length > 0 ? (
             formattedMoves.map((line, index) => (
@@ -139,13 +136,9 @@ export function PuzzlePanel({
       <Divider />
 
       <Box>
-        <Typography
-          variant="overline"
-          color="text.secondary"
-          className="puzzle-panel__section-heading"
-        >
+        <SectionHeading className="puzzle-panel__section-heading">
           Performance history
-        </Typography>
+        </SectionHeading>
         <Stack direction="row" className="puzzle-panel__history">
           {performanceEntries.length > 0 ? (
             performanceEntries.map((entry, index) => {
