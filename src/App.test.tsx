@@ -10,6 +10,7 @@ afterEach(() => {
 
 describe("App", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/");
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => ({
@@ -184,4 +185,36 @@ describe("App", () => {
       screen.getByRole("button", { name: "Missed — Exercise 1" }),
     ).toBeInTheDocument();
   });
+  it("updates the URL when switching training modules and responds to browser history", () => {
+    render(<App />);
+
+    fireEvent.mouseEnter(
+      screen.getByRole("button", { name: /Vision Training/i }),
+    );
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Arrange what you saw" }),
+    );
+
+    expect(window.location.pathname).toBe("/vision/arrange-what-you-saw");
+    expect(
+      screen.getByRole("heading", { name: "Arrange what you saw" }),
+    ).toBeInTheDocument();
+
+    window.history.pushState(null, "", "/vision/replicate-moves");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+
+    expect(
+      screen.getByRole("heading", { name: "Replicate moves" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the requested training module from its URL", () => {
+    window.history.replaceState(null, "", "/vision/who-guards-whom");
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: "Who's Guarding Whom?" }),
+    ).toBeInTheDocument();
+  });
+
 });
