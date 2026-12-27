@@ -11,11 +11,11 @@ import { healthRouter } from "./routes/health.routes.js";
 export const app = express();
 
 app.disable("x-powered-by");
-app.use(helmet());
 
 // Clerk middleware must run before other request middleware so it can verify
 // session cookies and bearer tokens and attach auth state to the request.
 if (env.clerkSecretKey) app.use(clerkMiddleware());
+app.use(helmet());
 app.use(
   cors({
     origin: (origin, callback) => {
