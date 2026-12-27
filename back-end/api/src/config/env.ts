@@ -38,5 +38,6 @@ const corsOrigins = configuredOrigins.map((origin) => {
 
 export const env = {
   port: parsedPort,
+  clerkSecretKey: process.env.CLERK_SECRET_KEY,
   corsOrigins: new Set(corsOrigins),
 };

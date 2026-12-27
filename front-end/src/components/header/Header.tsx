@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import {
   Avatar,
   AppBar,
@@ -160,26 +161,11 @@ export function Header({
             >
               Vision Training
             </Button>
-            <Button
-              color="inherit"
-              aria-label="Account menu for Guest"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "account"}
-              onMouseEnter={(event) => showMenu("account", event.currentTarget)}
-              onPointerDown={(event) => {
-                if (event.pointerType === "touch") {
-                  showMenu("account", event.currentTarget);
-                }
-              }}
-              onClick={(event) => showMenu("account", event.currentTarget)}
-              onKeyDown={(event) => handleTriggerKeyDown(event, "account")}
-              className={triggerClassName("account")}
-            >
-              <Avatar aria-hidden="true" className="header__avatar">
-                G
-              </Avatar>
-              Guest
-            </Button>
+            <Show when="signed-out">
+              <SignInButton mode="redirect"><Button color="inherit" className="header__nav-trigger">Log in</Button></SignInButton>
+              <SignUpButton mode="redirect"><Button color="inherit" className="header__nav-trigger">Sign up</Button></SignUpButton>
+            </Show>
+            <Show when="signed-in"><UserButton /></Show>
             <Popper
               open={openMenu !== null && anchorEl !== null}
               anchorEl={anchorEl}
@@ -247,14 +233,7 @@ export function Header({
                       </MenuItem>
                     </>
                   )}
-                  {openMenu === "account" && (
-                    <>
-                      <MenuItem onClick={closeMenu}>Profile</MenuItem>
-                      <MenuItem onClick={closeMenu}>Settings</MenuItem>
-                      <Divider component="li" />
-                      <MenuItem onClick={closeMenu}>Sign out</MenuItem>
-                    </>
-                  )}
+
                 </MenuList>
               </Paper>
             </Popper>
