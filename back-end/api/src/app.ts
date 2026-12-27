@@ -12,6 +12,10 @@ export const app = express();
 
 app.disable("x-powered-by");
 app.use(helmet());
+
+// Clerk middleware must run before other request middleware so it can verify
+// session cookies and bearer tokens and attach auth state to the request.
+if (env.clerkSecretKey) app.use(clerkMiddleware());
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -36,8 +40,6 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "10kb" }));
-
-if (env.clerkSecretKey) app.use(clerkMiddleware());
 
 app.get("/api/me", (request, response) => {
   if (!env.clerkSecretKey) { response.status(503).json({ error: { code: "AUTH_NOT_CONFIGURED" } }); return; }
