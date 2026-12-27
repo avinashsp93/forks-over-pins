@@ -5,11 +5,15 @@ import { Header } from "./Header";
 
 const clerkState = vi.hoisted(() => ({ isSignedIn: false }));
 
-vi.mock("@clerk/clerk-react", () => ({
-  SignedOut: ({ children }: { children: ReactNode }) =>
-    clerkState.isSignedIn ? null : children,
-  SignedIn: ({ children }: { children: ReactNode }) =>
-    clerkState.isSignedIn ? children : null,
+vi.mock("@clerk/react", () => ({
+  Show: ({
+    when,
+    children,
+  }: {
+    when: "signed-in" | "signed-out";
+    children: ReactNode;
+  }) =>
+    (when === "signed-in") === clerkState.isSignedIn ? children : null,
   SignInButton: ({ children }: { children: ReactNode }) => children,
   SignUpButton: ({ children }: { children: ReactNode }) => children,
   UserButton: () => <button type="button">Account profile</button>,

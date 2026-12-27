@@ -1,12 +1,6 @@
-import {
-  SignInButton,
-  SignUpButton,
-  SignedIn,
-  SignedOut,
-  UserButton,
-} from "@clerk/clerk-react";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/react";
 import {
   AppBar,
   Box,
@@ -164,8 +158,8 @@ export function Header({
             >
               Vision Training
             </Button>
-            <SignedOut>
-              <SignInButton mode="modal">
+            <Show when="signed-out">
+              <SignInButton mode="redirect">
                 <Button
                   color="inherit"
                   className="header__nav-trigger header__account-trigger"
@@ -173,7 +167,7 @@ export function Header({
                   Sign in
                 </Button>
               </SignInButton>
-              <SignUpButton mode="modal">
+              <SignUpButton mode="redirect">
                 <Button
                   color="inherit"
                   className="header__nav-trigger header__account-trigger"
@@ -181,10 +175,10 @@ export function Header({
                   Sign up
                 </Button>
               </SignUpButton>
-            </SignedOut>
-            <SignedIn>
+            </Show>
+            <Show when="signed-in">
               <UserButton />
-            </SignedIn>
+            </Show>
             <Popper
               open={openMenu !== null && anchorEl !== null}
               anchorEl={anchorEl}

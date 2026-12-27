@@ -1,7 +1,26 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+import type { ReactNode } from "react";
 import App from "./App";
+
+const clerkState = vi.hoisted(() => ({ isSignedIn: false }));
+
+vi.mock("@clerk/react", () => ({
+  Show: ({
+    when,
+    children,
+  }: {
+    when: "signed-in" | "signed-out";
+    children: ReactNode;
+  }) =>
+    (when === "signed-in") === clerkState.isSignedIn ? children : null,
+  SignInButton: ({ children }: { children: ReactNode }) => children,
+  SignUpButton: ({ children }: { children: ReactNode }) => children,
+  UserButton: () => <button type="button">Account profile</button>,
+  SignIn: () => null,
+  SignUp: () => null,
+}));
 
 afterEach(() => {
   vi.useRealTimers();
