@@ -1,4 +1,5 @@
 import cors from "cors";
+import { clerkMiddleware, getAuth } from "@clerk/express";
 import type { ApiErrorResponse } from "@forks-over-pins/shared";
 import express from "express";
 import rateLimit from "express-rate-limit";
@@ -35,6 +36,15 @@ app.use(
   }),
 );
 app.use(express.json({ limit: "10kb" }));
+
+if (env.clerkSecretKey) app.use(clerkMiddleware());
+
+app.get("/api/me", (request, response) => {
+  if (!env.clerkSecretKey) { response.status(503).json({ error: { code: "AUTH_NOT_CONFIGURED" } }); return; }
+  const { userId, sessionId } = getAuth(request);
+  if (!userId) { response.status(401).json({ error: { code: "UNAUTHENTICATED" } }); return; }
+  response.json({ userId, sessionId });
+});
 app.use("/api/health", healthRouter);
 
 app.use((_request, response) => {
