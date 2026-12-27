@@ -1,5 +1,5 @@
 import { Box } from "@mui/material";
-import { SignIn, SignUp } from "@clerk/react";
+import { Show, SignIn, SignUp } from "@clerk/react";
 import { Header } from "./components/header/Header";
 import { useAppNavigation } from "./hooks/useAppNavigation";
 import { usePuzzleEngine } from "./hooks/usePuzzleEngine";
@@ -7,10 +7,7 @@ import { CheckmateTraining } from "./features/checkmates/CheckmateTraining";
 import { VisionTraining } from "./features/vision/VisionTraining";
 import "./App.css";
 
-function App() {
-  const path = window.location.pathname;
-  if (path === "/sign-in") return <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}><SignIn /></Box>;
-  if (path === "/sign-up") return <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}><SignUp /></Box>;
+function AuthenticatedApp() {
   const { activeView, navigateToView } = useAppNavigation();
   const puzzleEngine = usePuzzleEngine();
 
@@ -32,6 +29,46 @@ function App() {
         </>
       </Box>
     </Box>
+  );
+}
+
+function SignInLanding() {
+  const isSignUp = window.location.pathname === "/sign-up";
+
+  return (
+    <Box className="auth-landing">
+      <Box className="auth-landing__content">
+        <Box className="auth-landing__brand">
+          <Box
+            component="img"
+            src="/forks-over-pins-dark-mode.svg"
+            alt="Forks Over Pins"
+            className="auth-landing__logo"
+          />
+          <Box component="p" className="auth-landing__tagline">
+            Sharpen your chess vision. Master every move.
+          </Box>
+        </Box>
+        {isSignUp ? (
+          <SignUp routing="hash" signInUrl="/sign-in" />
+        ) : (
+          <SignIn routing="hash" signUpUrl="/sign-up" />
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <Show when="signed-out">
+        <SignInLanding />
+      </Show>
+      <Show when="signed-in">
+        <AuthenticatedApp />
+      </Show>
+    </>
   );
 }
 
