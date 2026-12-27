@@ -1,9 +1,26 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Header } from "./Header";
 
-describe("Header account menu", () => {
-  it("opens the Guest account menu with profile, settings, and sign-out items", () => {
+const clerkState = vi.hoisted(() => ({ isSignedIn: false }));
+
+vi.mock("@clerk/clerk-react", () => ({
+  SignedOut: ({ children }: { children: ReactNode }) =>
+    clerkState.isSignedIn ? null : children,
+  SignedIn: ({ children }: { children: ReactNode }) =>
+    clerkState.isSignedIn ? children : null,
+  SignInButton: ({ children }: { children: ReactNode }) => children,
+  SignUpButton: ({ children }: { children: ReactNode }) => children,
+  UserButton: () => <button type="button">Account profile</button>,
+}));
+
+describe("Header account controls", () => {
+  beforeEach(() => {
+    clerkState.isSignedIn = false;
+  });
+
+  it("shows sign-in and sign-up controls while signed out", () => {
     render(
       <Header
         activeSet="mate_in_1"
@@ -13,25 +30,29 @@ describe("Header account menu", () => {
       />,
     );
 
-    const accountButton = screen.getByRole("button", {
-      name: "Account menu for Guest",
-    });
-    expect(accountButton).toHaveTextContent("Guest");
-    expect(accountButton).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign up" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Account profile" }),
+    ).not.toBeInTheDocument();
+  });
 
-    fireEvent.mouseEnter(accountButton);
-    expect(accountButton).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(accountButton);
+  it("shows the Clerk user control while signed in", () => {
+    clerkState.isSignedIn = true;
+    render(
+      <Header
+        activeSet="mate_in_1"
+        onSelectSet={vi.fn()}
+        activeView="checkmates"
+        onSelectView={vi.fn()}
+      />,
+    );
 
-    expect(accountButton).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("menuitem", { name: "Profile" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Settings" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("menuitem", { name: "Profile" }));
-
-    expect(accountButton).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("menuitem", { name: "Profile" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Account profile" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign up" })).toBeNull();
   });
 
   it("uses only the dark navbar logo", () => {

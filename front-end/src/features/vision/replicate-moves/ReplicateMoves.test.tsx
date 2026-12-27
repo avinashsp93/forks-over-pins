@@ -33,6 +33,11 @@ const testDatasets = {
       moves: openingLine,
       name: "C41 - Philidor Defense: Exchange Variation #2",
     },
+    {
+      fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      moves: openingLine,
+      name: "Alternative opening",
+    },
   ],
   middlegame: [
     {
@@ -113,6 +118,7 @@ vi.mock("react-chessboard", () => ({
 describe("ReplicateMoves", () => {
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -253,6 +259,41 @@ describe("ReplicateMoves", () => {
     expect(
       screen.getByRole("heading", { name: /Endgame position — Move sequence/ }),
     ).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("replicate-move-chips")
+        .querySelectorAll(".MuiChip-label"),
+    ).toHaveLength(10);
+  });
+
+  it("extends the selected opening when the move count increases", async () => {
+    vi.useFakeTimers();
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    render(<ReplicateTestHarness />);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const moveCount = screen.getByRole("slider", { name: "Number of moves" });
+    expect(
+      screen.getByRole("heading", { name: /Philidor Defense/ }),
+    ).toBeInTheDocument();
+    act(() => fireEvent.keyDown(moveCount, { key: "End" }));
+    random.mockReturnValue(0.99);
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByRole("heading", { name: /Philidor Defense/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Alternative opening/ })).toBeNull();
     expect(
       screen
         .getByTestId("replicate-move-chips")

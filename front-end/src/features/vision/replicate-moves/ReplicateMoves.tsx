@@ -41,6 +41,7 @@ type ExercisePlan = {
   sequence: SequenceMove[];
   startMode: StartMode;
   moveCount: number;
+  datasetEntry?: DatasetEntry;
   title?: string;
 };
 
@@ -132,14 +133,20 @@ async function loadDataset(mode: StartMode): Promise<DatasetEntry[]> {
 async function buildExercisePlan(
   mode: StartMode,
   moveCount: number,
+  selectedEntry?: DatasetEntry,
 ): Promise<ExercisePlan> {
   const records = (await loadDataset(mode)).filter((candidate) =>
     candidate.moves.slice(0, moveCount).every((move) => move.length === 4),
   );
-  if (records.length === 0) {
-    throw new Error(`No ${mode} lines are available for ${moveCount} moves.`);
+  const record =
+    selectedEntry ?? records[Math.floor(Math.random() * records.length)];
+  if (!record || !records.includes(record)) {
+    throw new Error(
+      selectedEntry
+        ? `The selected ${mode} line is unavailable for ${moveCount} moves.`
+        : `No ${mode} lines are available for ${moveCount} moves.`,
+    );
   }
-  const record = records[Math.floor(Math.random() * records.length)];
   const game = new Chess(record.fen);
   const sequence: SequenceMove[] = [];
 
@@ -169,6 +176,7 @@ async function buildExercisePlan(
     sequence,
     startMode: mode,
     moveCount,
+    datasetEntry: record,
     title: record.name
       ? `${record.eco ? `${record.eco} — ` : ""}${record.name}`
       : mode === "opening"
@@ -343,8 +351,7 @@ export function ReplicateMoves({
     const safeMoveCount = clampMoveCount(moveCount);
     const safeSpeed = Math.min(2000, Math.max(300, previewSpeed));
     const usePreparedExercise =
-      exercise.startMode === startMode &&
-      exercise.moveCount === safeMoveCount;
+      exercise.startMode === startMode && exercise.moveCount === safeMoveCount;
     const requestId = ++datasetRequestId.current;
     setDatasetLoading(true);
     setDatasetError("");
@@ -352,7 +359,13 @@ export function ReplicateMoves({
     try {
       const plannedExercise = usePreparedExercise
         ? exercise
-        : await buildExercisePlan(startMode, safeMoveCount);
+        : await buildExercisePlan(
+            startMode,
+            safeMoveCount,
+            exercise.startMode === startMode
+              ? exercise.datasetEntry
+              : undefined,
+          );
       if (requestId !== datasetRequestId.current) return;
 
       const existingEntry = usePreparedExercise
@@ -374,7 +387,9 @@ export function ReplicateMoves({
     } catch (error) {
       if (requestId === datasetRequestId.current) {
         setDatasetError(
-          error instanceof Error ? error.message : "Could not load exercise data.",
+          error instanceof Error
+            ? error.message
+            : "Could not load exercise data.",
         );
         setFeedback("Could not load the exercise.");
       }
@@ -670,10 +685,7 @@ export function ReplicateMoves({
               <MenuItem value="endgame">Endgame position</MenuItem>
             </TextField>
 
-            <Stack
-              className="replicate-moves__move-count"
-              spacing={0.25}
-            >
+            <Stack className="replicate-moves__move-count" spacing={0.25}>
               <Typography
                 id="replicate-move-count-label"
                 variant="caption"
@@ -717,7 +729,8 @@ export function ReplicateMoves({
             </TextField>
           </Box>
           <Typography variant="caption" color="text.secondary">
-            Settings apply when you press Start; the current sequence stays unchanged while editing.
+            Settings apply when you press Start; the current sequence stays
+            unchanged while editing.
           </Typography>
           <Box className="replicate-moves__start-action">
             <Button

@@ -12,6 +12,7 @@
     "generate:replicate-data": "node scripts/generate-replicate-datasets.mjs"
   },
   "dependencies": {
+    "@clerk/clerk-react": "^5.61.12",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.6.0",

@@ -1,11 +1,16 @@
+import {
+  SignInButton,
+  SignUpButton,
+  SignedIn,
+  SignedOut,
+  UserButton,
+} from "@clerk/clerk-react";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import {
-  Avatar,
   AppBar,
   Box,
   Button,
-  Divider,
   MenuItem,
   MenuList,
   Paper,
@@ -35,7 +40,7 @@ export function Header({
 }: HeaderProps) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [openMenu, setOpenMenu] = useState<
-    "puzzles" | "vision" | "account" | null
+    "puzzles" | "vision" | null
   >(null);
   const [keyboardOpened, setKeyboardOpened] = useState(false);
   const [menuOffset, setMenuOffset] = useState(0);
@@ -49,7 +54,7 @@ export function Header({
   };
 
   const showMenu = (
-    menu: "puzzles" | "vision" | "account",
+    menu: "puzzles" | "vision",
     element: HTMLElement,
     fromKeyboard = false,
   ) => {
@@ -80,7 +85,7 @@ export function Header({
 
   const handleTriggerKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
-    menu: "puzzles" | "vision" | "account",
+    menu: "puzzles" | "vision",
   ) => {
     if (
       event.key === "ArrowDown" ||
@@ -99,11 +104,10 @@ export function Header({
     }
   };
 
-  const triggerClassName = (menu: "puzzles" | "vision" | "account") =>
+  const triggerClassName = (menu: "puzzles" | "vision") =>
     [
       "header__nav-trigger",
       openMenu === menu ? "header__nav-trigger--open" : "",
-      menu === "account" ? "header__account-trigger" : "",
     ]
       .filter(Boolean)
       .join(" ");
@@ -160,26 +164,27 @@ export function Header({
             >
               Vision Training
             </Button>
-            <Button
-              color="inherit"
-              aria-label="Account menu for Guest"
-              aria-haspopup="menu"
-              aria-expanded={openMenu === "account"}
-              onMouseEnter={(event) => showMenu("account", event.currentTarget)}
-              onPointerDown={(event) => {
-                if (event.pointerType === "touch") {
-                  showMenu("account", event.currentTarget);
-                }
-              }}
-              onClick={(event) => showMenu("account", event.currentTarget)}
-              onKeyDown={(event) => handleTriggerKeyDown(event, "account")}
-              className={triggerClassName("account")}
-            >
-              <Avatar aria-hidden="true" className="header__avatar">
-                G
-              </Avatar>
-              Guest
-            </Button>
+            <SignedOut>
+              <SignInButton mode="modal">
+                <Button
+                  color="inherit"
+                  className="header__nav-trigger header__account-trigger"
+                >
+                  Sign in
+                </Button>
+              </SignInButton>
+              <SignUpButton mode="modal">
+                <Button
+                  color="inherit"
+                  className="header__nav-trigger header__account-trigger"
+                >
+                  Sign up
+                </Button>
+              </SignUpButton>
+            </SignedOut>
+            <SignedIn>
+              <UserButton />
+            </SignedIn>
             <Popper
               open={openMenu !== null && anchorEl !== null}
               anchorEl={anchorEl}
@@ -245,14 +250,6 @@ export function Header({
                       >
                         Replicate moves
                       </MenuItem>
-                    </>
-                  )}
-                  {openMenu === "account" && (
-                    <>
-                      <MenuItem onClick={closeMenu}>Profile</MenuItem>
-                      <MenuItem onClick={closeMenu}>Settings</MenuItem>
-                      <Divider component="li" />
-                      <MenuItem onClick={closeMenu}>Sign out</MenuItem>
                     </>
                   )}
                 </MenuList>
