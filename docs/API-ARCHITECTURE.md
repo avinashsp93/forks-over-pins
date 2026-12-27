@@ -17,7 +17,7 @@ The endpoint is a service-liveness check, not a database or dependency-readiness
 5. Route modules delegate to controllers; controllers call services.
 6. Not-found and centralized error handlers return stable JSON error shapes without stack traces.
 
-Configuration is validated at startup. Copy `back-end/api/.env.example` to `back-end/api/.env` to override `PORT` and `CORS_ORIGINS`.
+Configuration is validated at startup. Copy `back-end/api/.env.example` to `back-end/api/.env` to override `PORT`, `CORS_ORIGINS`, and `CLERK_SECRET_KEY`.
 
 ## Security boundaries
 
@@ -33,6 +33,16 @@ Before adding private data or write endpoints, define and implement:
 - Trusted-proxy configuration only when the production hosting topology is known.
 
 The health endpoint intentionally remains public. The API does not serve the public chess datasets; those remain static frontend assets.
+
+## Clerk setup
+
+1. Create a Clerk application. Enable username as a sign-in identifier and password authentication in the Clerk Dashboard.
+2. Enable Google as a social connection and configure its OAuth credentials in Clerk.
+3. Set `VITE_CLERK_PUBLISHABLE_KEY=pk_...` in `front-end/.env.local`.
+4. Set `CLERK_SECRET_KEY=sk_...` in `back-end/api/.env`. Never expose this key to the browser.
+5. Run `npm install` from the repository root to install Clerk SDKs and refresh the lockfile.
+
+The React app uses Clerk prebuilt sign-in/sign-up components and the Clerk account menu. The Express API verifies sessions using `clerkMiddleware()` and exposes `GET /api/me` as a protected example endpoint. Password storage and Google OAuth are managed by Clerk.
 
 ## Development
 
