@@ -17,7 +17,8 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.0.1",
     "helmet": "^8.1.0",
-    "dotenv": "^16.6.1"
+    "dotenv": "^16.6.1",
+    "@clerk/express": "^2.0.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
